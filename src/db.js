@@ -1,0 +1,76 @@
+// Database: real Postgres when DATABASE_URL is set (production),
+// otherwise an embedded Postgres (PGlite) stored in ./data so it runs locally with no setup.
+import pg from 'pg';
+
+let run;
+
+const SCHEMA = [
+  `create table if not exists managers(
+    id serial primary key, email text unique not null, name text not null,
+    company text not null default '', password_hash text not null,
+    api_key text unique not null, created_at timestamptz default now())`,
+  `create table if not exists sessions(
+    token text primary key, manager_id int not null references managers(id) on delete cascade,
+    created_at timestamptz default now())`,
+  `create table if not exists departments(
+    id serial primary key, manager_id int not null references managers(id) on delete cascade,
+    name text not null, unique(manager_id, name))`,
+  `create table if not exists employees(
+    id serial primary key, manager_id int not null references managers(id) on delete cascade,
+    department_id int references departments(id) on delete set null,
+    name text not null, email text not null, token text unique not null,
+    active boolean not null default true, created_at timestamptz default now(),
+    unique(manager_id, email))`,
+  `create table if not exists quizzes(
+    id serial primary key, manager_id int not null references managers(id) on delete cascade,
+    title text not null, description text not null default '', summary text not null default '',
+    pass_mark int not null default 70, status text not null default 'draft',
+    max_attempts int not null default 0, shuffle boolean not null default false,
+    time_limit_min int, created_at timestamptz default now(), updated_at timestamptz default now())`,
+  `create table if not exists questions(
+    id serial primary key, quiz_id int not null references quizzes(id) on delete cascade,
+    position int not null, type text not null default 'mcq', text text not null,
+    options jsonb not null, correct int not null, explanation text not null default '')`,
+  `create table if not exists assignments(
+    id serial primary key, quiz_id int not null references quizzes(id) on delete cascade,
+    employee_id int not null references employees(id) on delete cascade,
+    due_date text, created_at timestamptz default now(), unique(quiz_id, employee_id))`,
+  `create table if not exists attempts(
+    id serial primary key, assignment_id int not null references assignments(id) on delete cascade,
+    started_at timestamptz default now(), submitted_at timestamptz,
+    score int, correct_count int, total int, passed boolean, answers jsonb)`,
+  `create table if not exists flags(
+    id serial primary key, question_id int not null references questions(id) on delete cascade,
+    employee_id int references employees(id) on delete set null,
+    note text not null default '', resolved boolean not null default false,
+    created_at timestamptz default now())`,
+  `create index if not exists idx_assign_emp on assignments(employee_id)`,
+  `create index if not exists idx_attempt_assign on attempts(assignment_id)`,
+  `create index if not exists idx_q_quiz on questions(quiz_id)`,
+];
+
+export async function initDb() {
+  if (process.env.DATABASE_URL) {
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.PGSSL === 'off' ? false : { rejectUnauthorized: false },
+      max: 5,
+    });
+    run = (text, params) => pool.query(text, params);
+  } else {
+    const { PGlite } = await import('@electric-sql/pglite');
+    const { mkdirSync } = await import('node:fs');
+    const dir = process.env.PGLITE_DIR || './data/pg';
+    mkdirSync(dir, { recursive: true });
+    const db = new PGlite(dir);
+    await db.waitReady;
+    run = (text, params) => db.query(text, params);
+  }
+  for (const stmt of SCHEMA) await run(stmt);
+}
+
+export const query = (text, params = []) => run(text, params);
+export const all = async (text, params) => (await run(text, params)).rows;
+export const one = async (text, params) => (await run(text, params)).rows[0] || null;
+// jsonb parameters must be sent as JSON text: pg would turn JS arrays into Postgres arrays.
+export const json = (v) => JSON.stringify(v);

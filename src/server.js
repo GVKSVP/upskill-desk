@@ -1,0 +1,63 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { initDb } from './db.js';
+import { seedDemo } from './seed.js';
+import { mountMcp } from './mcp.js';
+import { mountAuth, loadManager, DEMO } from './auth.js';
+import { mountManager, baseOf } from './routes-manager.js';
+import { mountStaff } from './routes-staff.js';
+import { html, plain } from './html.js';
+import { UserError } from './services.js';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.get('/health', (req, res) => res.json({ ok: true }));
+app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '1h' }));
+mountMcp(app, baseOf); // has its own JSON parser and key check
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
+app.use((req, res, next) => loadManager(req, res, next).catch(next));
+
+app.get('/', (req, res) => {
+  const body = html`<section class="landing">
+    <h1>Turn any training material into a staff quiz, with the Claude you already pay for</h1>
+    <p class="lede">Give Claude a policy, handbook, SOP or just a topic. It writes the quiz. Upskill Desk sends each person a private link, grades them, issues certificates and shows you who is behind.</p>
+    <div class="row gap"><a class="btn primary big" href="/signup">Start free</a>
+      <form method="post" action="/demo"><button class="btn big">Use the test account</button></form>
+      <a class="btn big ghost" href="/login">Log in</a></div>
+    <ol class="how">
+      <li><b>Ask Claude</b><span>“Make a quiz from our leave policy, due Friday.”</span></li>
+      <li><b>Check it in Upskill Desk</b><span>Edit any question, set the pass mark, publish.</span></li>
+      <li><b>Staff take it</b><span>Private links, scores, certificates, reminders.</span></li>
+    </ol>
+    <p class="sub">Test account: ${DEMO.email} / ${DEMO.password}</p>
+  </section>`;
+  res.send(plain({ title: 'Staff training quizzes, written by Claude', body, cls: 'home' }).s);
+});
+
+mountAuth(app);
+mountManager(app);
+mountStaff(app);
+
+app.use((req, res) => res.status(404).send(plain({ title: 'Not found', body: html`<section class="center-msg"><h1>Page not found</h1><p><a href="/">Go home</a></p></section>` }).s));
+app.use((err, req, res, next) => {
+  if (err instanceof UserError) {
+    return req.accepts('html') && !req.originalUrl.startsWith('/api')
+      ? res.status(err.status).send(plain({ title: 'Not found', body: html`<section class="center-msg"><h1>${err.message}</h1><p><a href="/app">Back to dashboard</a></p></section>` }).s)
+      : res.status(err.status).json({ error: err.message });
+  }
+  console.error(err);
+  res.status(500).send('Something went wrong');
+});
+
+const port = Number(process.env.PORT) || 3000;
+await initDb();
+await seedDemo();
+app.listen(port, () => console.log(`Upskill Desk running on http://localhost:${port}`));
