@@ -7,16 +7,25 @@ issues certificates and shows the manager who is behind.
 **No AI inside.** Upskill Desk has no OpenAI, Anthropic or other AI keys or packages.
 All the thinking and writing happens in the customer's own Claude, through MCP.
 
+## Try it live
+
+| | |
+|---|---|
+| App | https://upskill-desk.onrender.com |
+| Test login | `demo@upskilldesk.app` / `demo1234` (or click **Use the test account**) |
+| MCP link (test account) | `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2` |
+
+The app runs on a free plan, so the very first visit after a quiet spell can take up to a minute.
+The test account starts empty: everything in it was created through Claude.
+
 ## Connect it to Claude (3 steps)
 
-1. Log in to Upskill Desk and open **Connect Claude**. Copy your MCP link
-   (it looks like `https://<your-app>/mcp/<your-key>`).
+1. Copy the MCP link above. For your own account, log in, open **Connect Claude** and copy the link shown there.
 2. In Claude, go to **Settings → Connectors → Add custom connector**. Name it
    **Upskill Desk**, paste the link as the URL, and click **Add**.
 3. In a new chat, turn on Upskill Desk in the tools menu and ask, for example:
    *"Make an 8-question quiz from this leave policy, assign it to everyone, due next Friday, and publish it."*
-
-Test account: `demo@upskilldesk.app` / `demo1234`. It starts empty, so everything in it was created through Claude.
+   Then open the app: the quiz is there, ready to edit.
 
 ## What it does
 
@@ -54,7 +63,9 @@ With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 | `PUBLIC_URL` | Optional: the app's public address, used in links |
 | `SEED_DEMO` | Optional: `off` to skip creating the test account |
 
-Tables are created automatically on first start.
+Tables are created automatically on first start. Paste `DATABASE_URL` without surrounding quotes.
+
+The live app runs on a Render free web service with Neon Postgres, both in Singapore.
 
 ## Stack
 
