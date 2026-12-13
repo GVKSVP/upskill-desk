@@ -29,7 +29,7 @@ function buildServer(manager, base) {
   const mid = manager.id;
   const server = new McpServer({ name: 'Upskill Desk', version: '1.0.0' }, {
     instructions: `Upskill Desk turns training material into staff quizzes and tracks who passed. You (Claude) write the quizzes and messages; Upskill Desk stores them, sends each staff member a private link, grades them and keeps results.
-Typical flow: create_quiz (with a read-first summary, 5-10 questions and explanations) → add_employees if needed → assign_quiz with a due date → publish_quiz. Later: get_results, get_question_stats (hardest questions and staff flags) → update_question to fix confusing ones, get_overdue to write reminder messages.
+Typical flow: create_quiz (with a read-first summary, 5-10 questions and explanations) → add_employees if needed → assign_quiz with a due date → publish_quiz. Later: get_results, get_question_stats (hardest questions and staff flags) → update_question to fix confusing ones, get_overdue to write reminder messages (the app already emails automatic reminders when email is on).
 Always share the app link from the result so the manager can review and edit it. App for this account: ${base}/app`,
   });
 
@@ -94,7 +94,7 @@ Always share the app link from the result so the manager can review and edit it.
     }));
 
   tool('assign_quiz', {
-    title: 'Assign a quiz', description: 'Assign a quiz to everyone, whole departments, or people by email, with a due date. The link closes after the due date. Re-assigning updates the due date.',
+    title: 'Assign a quiz', description: 'Assign a quiz to everyone, whole departments, or people by email, with a due date. The link closes after the due date. Re-assigning updates the due date. When email is on, the app itself emails each person their link once the quiz is live, and a reminder 12 hours before the due date; the result says whether email is on.',
     inputSchema: { quiz_id: z.number().int(), everyone: z.boolean().optional(), departments: z.array(z.string()).optional(), emails: z.array(z.string()).optional(), due_date: z.string().optional().describe('YYYY-MM-DD') },
   }, async ({ quiz_id, ...rest }) => ({ ...(await S.assignQuiz(mid, quiz_id, rest)), note: 'Staff can open it once the quiz is live.', people_page: `${quizLink(quiz_id)}/people` }));
 

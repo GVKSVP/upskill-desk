@@ -2,9 +2,12 @@
 // so Claude and a person editing in the app always get the same behaviour.
 import crypto from 'node:crypto';
 import { one, all, query, json } from './db.js';
+import { today } from './time.js';
+import { kick } from './reminders.js';
+import { mailEnabled } from './mailer.js';
 
 export const tok = (n = 18) => crypto.randomBytes(n).toString('base64url');
-export const today = () => new Date().toISOString().slice(0, 10);
+export { today };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -85,6 +88,7 @@ export async function createQuiz(mid, input) {
     values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
   [mid, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min, status]);
   await syncQuestions(quiz.id, qs.map((q) => ({ ...q, id: null })));
+  if (status === 'live') kick();
   return getQuiz(mid, quiz.id);
 }
 
@@ -125,6 +129,7 @@ export async function setStatus(mid, id, live) {
   const quiz = await getQuiz(mid, id);
   if (live && !quiz.questions.length) throw new UserError('Add at least one question before going live');
   await query('update quizzes set status=$2, updated_at=now() where id=$1', [quiz.id, live ? 'live' : 'draft']);
+  if (live) kick();
   return { ...quiz, status: live ? 'live' : 'draft' };
 }
 
@@ -218,8 +223,17 @@ export async function assignQuiz(mid, quizId, { emails, employee_ids, department
   if (!ids.size) throw new UserError('Nobody matched. Add staff to the team first, or check the names of departments and emails.');
   for (const eid of ids)
     await query(`insert into assignments(quiz_id, employee_id, due_date) values($1,$2,$3)
-      on conflict (quiz_id, employee_id) do update set due_date=coalesce(excluded.due_date, assignments.due_date)`, [quiz.id, eid, due_date || null]);
-  return { quiz: quiz.title, assigned: ids.size, due_date: due_date || null, live: quiz.status === 'live' };
+      on conflict (quiz_id, employee_id) do update set due_date=coalesce(excluded.due_date, assignments.due_date),
+        reminded_at=case when excluded.due_date is distinct from assignments.due_date and excluded.due_date is not null then null else assignments.reminded_at end`,
+    [quiz.id, eid, due_date || null]);
+  kick();
+  const live = quiz.status === 'live';
+  return {
+    quiz: quiz.title, assigned: ids.size, due_date: due_date || null, live,
+    email: !mailEnabled() ? 'Email is off: share each person\'s link yourself.'
+      : live ? 'Each person is emailed their private link now, plus a reminder 12 hours before the due date if they haven\'t passed.'
+        : 'Invites are emailed when the quiz is published.',
+  };
 }
 
 async function ownedAssignment(mid, aid) {
@@ -230,7 +244,8 @@ async function ownedAssignment(mid, aid) {
 export async function setDue(mid, aid, due) {
   const a = await ownedAssignment(mid, aid);
   if (due && !DATE.test(due)) throw new UserError('Due date must look like 2026-12-31');
-  await query('update assignments set due_date=$2 where id=$1', [a.id, due || null]);
+  await query('update assignments set due_date=$2, reminded_at=case when due_date is distinct from $2 then null else reminded_at end where id=$1', [a.id, due || null]);
+  kick();
   return { ok: true };
 }
 export async function unassign(mid, aid) {
@@ -251,7 +266,7 @@ async function assignmentRows(mid, { quizId, employeeId } = {}) {
   const params = [mid];
   if (quizId) { params.push(Number(quizId)); where.push(`a.quiz_id=$${params.length}`); }
   if (employeeId) { params.push(Number(employeeId)); where.push(`a.employee_id=$${params.length}`); }
-  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, a.due_date,
+  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, a.due_date, a.invited_at, a.reminded_at,
       e.id as employee_id, e.name, e.email, e.token, d.name as department,
       coalesce(max(t.score) filter (where t.submitted_at is not null), -1)::int as best,
       count(t.submitted_at)::int as tries,
@@ -349,7 +364,7 @@ export async function overview(mid) {
 }
 
 export async function overdue(mid, base) {
-  const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const soon = today(Date.now() + 3 * 864e5);
   const rows = (await assignmentRows(mid)).filter((r) => r.quiz_status === 'live' && !r.passed && r.due_date && r.due_date <= soon);
   return rows.map((r) => ({
     name: r.name, email: r.email, department: r.department, quiz: r.quiz, due_date: r.due_date,

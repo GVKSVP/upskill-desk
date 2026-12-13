@@ -34,6 +34,7 @@ The test account starts empty: everything in it was created through Claude.
 | Quizzes | Claude creates them; multiple choice and true/false with explanations; editor; read-first summary; draft and live; duplicate; pass mark, tries allowed, shuffle, time limit |
 | Team | Only the manager adds staff (one at a time, a pasted list, or through Claude); departments; removing someone turns their links off |
 | Staff | Private link per person, no login; "My trainings" page; due dates that close the quiz; score and explanations; flag a confusing question; certificate |
+| Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
 | Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export |
 
 ## MCP tools
@@ -60,7 +61,10 @@ With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 | Build command | `npm install` |
 | Start command | `npm start` |
 | `DATABASE_URL` | Postgres connection string (for example from Neon) |
-| `PUBLIC_URL` | Optional: the app's public address, used in links |
+| `PUBLIC_URL` | The app's public address, used in links and emails (e.g. `https://upskill-desk.onrender.com`) |
+| `BREVO_API_KEY` | Optional: turns on staff emails (a free Brevo account allows 300 a day) |
+| `MAIL_FROM` | With `BREVO_API_KEY`: the sender address you verified in Brevo |
+| `APP_TZ` | Optional: time zone for due dates, default `Asia/Kolkata` |
 | `SEED_DEMO` | Optional: `off` to skip creating the test account |
 
 Tables are created automatically on first start. Paste `DATABASE_URL` without surrounding quotes.

@@ -44,6 +44,8 @@ const SCHEMA = [
     employee_id int references employees(id) on delete set null,
     note text not null default '', resolved boolean not null default false,
     created_at timestamptz default now())`,
+  `alter table assignments add column if not exists invited_at timestamptz`,
+  `alter table assignments add column if not exists reminded_at timestamptz`,
   `create index if not exists idx_assign_emp on assignments(employee_id)`,
   `create index if not exists idx_attempt_assign on attempts(assignment_id)`,
   `create index if not exists idx_q_quiz on questions(quiz_id)`,

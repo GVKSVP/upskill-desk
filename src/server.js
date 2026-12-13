@@ -10,11 +10,14 @@ import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { html, plain } from './html.js';
 import { UserError } from './services.js';
+import { startReminders, setBase } from './reminders.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+// Remember the public address for links in emails (PUBLIC_URL, when set, always wins).
+app.use((req, res, next) => { if (!/^(localhost|127\.|\[::1\])/.test(req.hostname || '')) setBase(baseOf(req)); next(); });
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '1h' }));
@@ -60,4 +63,5 @@ app.use((err, req, res, next) => {
 const port = Number(process.env.PORT) || 3000;
 await initDb();
 await seedDemo();
+startReminders();
 app.listen(port, () => console.log(`Upskill Desk running on http://localhost:${port}`));

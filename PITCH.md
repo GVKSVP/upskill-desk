@@ -47,26 +47,26 @@ Prepare before recording: the test account open in one tab, Claude with the Upsk
 
 ## 5. The money (4:00–4:45)
 
-> **Cost to run:** hosting and the database are free today. At scale, it's a paid hosting plan and a paid database plan, around **[check today's Render and Neon prices, roughly $25–30]** a month in total, shared across every customer. That's well under $1 per customer, and zero AI cost, because the customer's Claude does the AI work.
+> **Cost to run:** today it runs on free plans: Render for the app and Neon for the database. When real customers arrive, I move to a paid app plan and a paid database plan, roughly $25–30 a month in total, shared across every customer. That's well under $1 per customer, and zero AI cost, because the customer's own Claude does all the AI work.
 >
-> **Price:** **[your price, e.g. "free for up to 10 staff, then $2 per staff member per month"]**. A 50-person company pays **[e.g. $100 a month]**, less than one hour of a trainer's time.
+> **Price:** free for up to 10 staff, so a small team can try it with no risk. After that, $2 per staff member per month. A 50-person company pays $100 a month, less than one hour of a trainer's time. Almost all of that is margin.
 >
-> **First 100 customers:** **[pick the 2–3 you'd really do, e.g.]** direct outreach to HR and operations managers at small logistics companies, clinics and restaurants, which have safety and compliance rules; free quiz templates for common policies that bring people in; and listing Upskill Desk wherever Claude connectors are shared.
+> **First 100 customers:** three things. One, direct outreach to HR and operations managers at small companies that must prove training: logistics, clinics, restaurants and retail. Two, free ready-made quiz templates for common policies like leave, POSH and fire safety, which bring managers in. Three, listing Upskill Desk wherever Claude connectors are shared, because every Claude user is a possible customer.
 >
-> **After 1 year:** **[your goal, e.g. "100 paying companies, about 5,000 staff"]**. **After 3 years:** **[your goal, e.g. "the standard way small teams prove training, with integrations into HR tools"]**.
+> **After 1 year:** 100 paying companies, about 5,000 staff trained every month. **After 3 years:** the standard way small teams prove their staff are trained, connected to the HR tools they already use.
 
 Say these as goals, not as facts.
 
 ---
 
 ## Before you hit record
-- [ ] App is deployed and the Render address works on your phone
-- [ ] UptimeRobot monitor is green (so Claude doesn't wait for a cold start)
-- [ ] The Claude connector uses the **Render** MCP link, not the old tunnel
+- [x] App is deployed: https://upskill-desk.onrender.com
+- [ ] UptimeRobot monitor is green, or open the app yourself 2 minutes before recording, so Claude doesn't wait for a cold start
+- [x] The Claude connector uses the **Render** MCP link
 - [ ] The test account is empty, or holds only what you're about to create
 - [ ] One rehearsal of the demo, start to finish
 
 ## What to submit
 1. **Video link**, 5 minutes or less
-2. **Live app:** `https://<your-render-name>.onrender.com`, with test login `demo@upskilldesk.app` / `demo1234`
-3. **MCP link** plus the 3 steps from the README's "Connect it to Claude" section
+2. **Live app:** https://upskill-desk.onrender.com, with test login `demo@upskilldesk.app` / `demo1234`
+3. **MCP link:** `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2`, plus the 3 steps from the README's "Connect it to Claude" section

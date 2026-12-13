@@ -2,8 +2,13 @@ import express from 'express';
 import { requireManager } from './auth.js';
 import { html, page, pill, fmtDate, STATUS } from './html.js';
 import { query } from './db.js';
+import { mailEnabled } from './mailer.js';
 import * as S from './services.js';
 
+const emailNote = (p) => {
+  const sent = [p.invited_at && 'invite', p.reminded_at && 'reminder'].filter(Boolean);
+  return sent.length ? html`<span class="sub">Emailed: ${sent.join(' + ')}</span>` : '';
+};
 export const baseOf = (req) => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 const bar = (pct) => html`<span class="meter" role="img" aria-label="${pct}% complete"><span style="width:${pct}%"></span></span>`;
@@ -103,7 +108,8 @@ export function mountManager(app) {
     const base = baseOf(req);
     const t = rs.totals;
     const body = html`${quizHeader(quiz, 'people')}
-    ${quiz.status !== 'live' ? html`<p class="note">This quiz is a draft. People you assign can open it once you publish it.</p>` : ''}
+    ${quiz.status !== 'live' ? html`<p class="note">This quiz is a draft. People you assign can open it once you publish it${mailEnabled() ? ', and they are emailed their link then' : ''}.</p>` : ''}
+    <p class="muted small">${mailEnabled() ? 'Staff are emailed their private link when assigned, and reminded 12 hours before the due date if they haven\'t passed.' : 'Email is off: copy each person\'s link and send it to them yourself.'}</p>
     <div class="grid2 wide-left">
       <section class="card">
         <div class="card-head"><h2>${t.assigned ? `${t.completion}% passed` : 'Nobody assigned yet'}</h2><a class="btn small" href="/app/quizzes/${quiz.id}/results.csv">Export CSV</a></div>
@@ -115,7 +121,7 @@ export function mountManager(app) {
           <thead><tr><th>Person</th><th>Status</th><th>Best score</th><th>Tries</th><th>Due date</th><th></th></tr></thead>
           <tbody>${rs.people.map((p) => html`<tr data-status="${p.status}">
             <td><b>${p.name}</b><span class="sub">${p.department || 'No department'} · ${p.email}</span></td>
-            <td>${pill(p.status)}</td>
+            <td>${pill(p.status)}${emailNote(p)}</td>
             <td>${p.best == null ? '–' : `${p.best}%`}</td>
             <td>${p.tries}${quiz.max_attempts ? ` of ${quiz.max_attempts}` : ''}</td>
             <td><input type="date" class="due-input" value="${p.due_date || ''}" data-aid="${p.id}" aria-label="Due date for ${p.name}"></td>
