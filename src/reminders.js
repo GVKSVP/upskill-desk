@@ -24,12 +24,12 @@ function compose(kind, r, link) {
   const lead = kind === 'invite'
     ? `${r.manager_name} at ${company} has asked you to complete the training "${r.quiz}"${due ? `, due by the end of ${due}` : ''}.`
     : `This is a reminder that the training "${r.quiz}" is due by the end of ${due}, and it isn't complete yet.`;
-  const text = `Hi ${r.name},\n\n${lead}\n\nOpen your private link to read the short lesson and take the quiz (pass mark ${r.pass_mark}%):\n${link}\n\nThis link is only for you, so please don't share it. Once you create a password, you can also sign in at ${base}/staff/login.\n\nUpskill Desk, on behalf of ${company}`;
+  const text = `Hi ${r.name},\n\n${lead}\n\nOpen your private link to read the short lesson and take the quiz (pass mark ${r.pass_mark}%):\n${link}\n\nThis link is only for you, so please don't share it. Once you create a password, you can also sign in at ${base}/login.\n\nUpskill Desk, on behalf of ${company}`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">
   <p>Hi ${esc(r.name)},</p><p>${esc(lead)}</p>
   <p>Read the short lesson, then take the quiz. The pass mark is ${r.pass_mark}%.</p>
   <p><a href="${esc(link)}" style="display:inline-block;background:#4338ca;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open my training</a></p>
-  <p style="color:#555;font-size:13px">This link is only for you, so please don't share it. Once you create a password, you can also sign in at ${esc(base)}/staff/login.<br>Upskill Desk, on behalf of ${esc(company)}</p></div>`;
+  <p style="color:#555;font-size:13px">This link is only for you, so please don't share it. Once you create a password, you can also sign in at ${esc(base)}/login.<br>Upskill Desk, on behalf of ${esc(company)}</p></div>`;
   return { subject, text, html };
 }
 

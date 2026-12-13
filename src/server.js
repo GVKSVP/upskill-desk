@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { initDb } from './db.js';
 import { seedDemo } from './seed.js';
 import { mountMcp } from './mcp.js';
-import { mountAuth, loadManager, DEMO } from './auth.js';
+import { mountAuth, loadManager, DEMO, loginForm } from './auth.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { mountStaffAuth } from './staff-auth.js';
@@ -31,18 +31,25 @@ app.use((req, res, next) => loadManager(req, res, next).catch(next));
 
 app.get('/', (req, res) => {
   const body = html`<section class="landing">
-    <h1>Turn any training material into a staff quiz, with the Claude you already pay for</h1>
-    <p class="lede">Give Claude a policy, handbook, SOP or just a topic. It writes the quiz. Upskill Desk sends each person a private link, grades them, issues certificates and shows you who is behind.</p>
-    <div class="row gap"><a class="btn primary big" href="/signup">Start free</a>
-      <form method="post" action="/demo"><button class="btn big">Use the test account</button></form>
-      <a class="btn big ghost" href="/login">Manager login</a>
-      <a class="btn big ghost" href="/staff/login">Staff login</a></div>
+    <div class="landing-grid">
+      <div class="hero">
+        <h1>Turn any training material into a staff quiz, with the Claude you already pay for</h1>
+        <p class="lede">Give Claude a policy, handbook, SOP or just a topic. It writes the quiz. Upskill Desk sends each person a private link, grades them, issues certificates and shows you who is behind.</p>
+        <div class="row gap"><a class="btn primary big" href="/signup">Start free</a>
+          <form method="post" action="/demo"><button class="btn big">Use the test account</button></form></div>
+        <p class="sub">Test account: ${DEMO.email} / ${DEMO.password}</p>
+      </div>
+      <section class="auth home-login" aria-labelledby="login-h">
+        <h2 id="login-h">Log in</h2>
+        <p class="muted">For managers and staff. We open the right page for you.</p>
+        ${req.manager ? html`<p><a class="btn primary" href="/app">Open my dashboard</a></p>` : loginForm()}
+      </section>
+    </div>
     <ol class="how">
       <li><b>Ask Claude</b><span>“Make a quiz from our leave policy, due Friday.”</span></li>
       <li><b>Check it in Upskill Desk</b><span>Edit any question, set the pass mark, publish.</span></li>
-      <li><b>Staff take it</b><span>Private links, scores, certificates, reminders.</span></li>
+      <li><b>Staff take it</b><span>They log in or open their link, take the quiz and get a certificate.</span></li>
     </ol>
-    <p class="sub">Test account: ${DEMO.email} / ${DEMO.password}</p>
   </section>`;
   res.send(plain({ title: 'Staff training quizzes, written by Claude', body, cls: 'home' }).s);
 });

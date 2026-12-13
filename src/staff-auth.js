@@ -21,6 +21,21 @@ export async function staffFromCookie(req) {
   return one(`select e.id, e.token from staff_sessions s join employees e on e.id=s.employee_id where s.token=$1 and e.active`, [t]);
 }
 
+// Signs a staff member in if the email and password match. Returns their token, or null.
+export async function staffLogin(req, res, rawEmail, password) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email) return null;
+  // The same email can be staff at more than one company: try each.
+  const rows = await all('select id, token, password_hash from employees where email=$1 and active and password_hash is not null order by id desc', [email]);
+  for (const r of rows) {
+    if (await bcrypt.compare(String(password || ''), r.password_hash)) {
+      await startStaffSession(req, res, r.id);
+      return r.token;
+    }
+  }
+  return null;
+}
+
 function loginPage({ error, email = '' } = {}) {
   return plain({
     title: 'Staff login',
@@ -35,7 +50,7 @@ function loginPage({ error, email = '' } = {}) {
     </form>
     <p class="muted small"><b>First time here?</b> Open the training link your manager sent you and create your password there.
       Forgot your password? Ask your manager for your link again and set a new one.</p>
-    <p class="muted small">Are you a manager? <a href="/login">Manager login</a></p>
+    <p class="muted small">Managers can log in here too, or at <a href="/login">Log in</a>.</p>
   </section>`,
   }).s;
 }
@@ -63,29 +78,20 @@ export function mountStaffAuth(app) {
 
   app.get('/staff/login', async (req, res) => {
     const me = await staffFromCookie(req);
-    if (me) return res.redirect(`/t/${me.token}`);
-    res.set('X-Robots-Tag', 'noindex').send(loginPage());
+    res.redirect(me ? `/t/${me.token}` : '/login');
   });
 
   app.post('/staff/login', async (req, res) => {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const password = String(req.body.password || '');
-    // The same email can be staff at more than one company: try each.
-    const rows = email ? await all('select id, token, password_hash from employees where email=$1 and active and password_hash is not null order by id desc', [email]) : [];
-    for (const r of rows) {
-      if (await bcrypt.compare(password, r.password_hash)) {
-        await startStaffSession(req, res, r.id);
-        return res.redirect(`/t/${r.token}`);
-      }
-    }
-    res.status(401).send(loginPage({ error: 'That email and password don’t match. If you haven’t created a password yet, open the link your manager sent you.', email }));
+    const t = await staffLogin(req, res, req.body.email, req.body.password);
+    if (t) return res.redirect(`/t/${t}`);
+    res.status(401).send(loginPage({ error: 'That email and password don’t match. If you haven’t created a password yet, open the link your manager sent you.', email: String(req.body.email || '') }));
   });
 
   app.post('/staff/logout', async (req, res) => {
     const t = req.cookies?.[COOKIE];
     if (t) await query('delete from staff_sessions where token=$1', [t]);
     res.clearCookie(COOKIE);
-    res.redirect('/staff/login');
+    res.redirect('/login');
   });
 
   // Create or change the password. Reached only through the private link, so only added staff can do it.

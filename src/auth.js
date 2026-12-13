@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { one, query } from './db.js';
 import { tok } from './services.js';
 import { html, plain } from './html.js';
+import { staffLogin, staffFromCookie } from './staff-auth.js';
 
 const COOKIE = 'ud_sid';
 export const DEMO = { email: 'demo@upskilldesk.app', password: 'demo1234' };
@@ -30,40 +31,56 @@ export async function createManager({ email, name, company, password }) {
     [email.toLowerCase(), name, company, hash, tok(24)]);
 }
 
+export const loginForm = ({ email = '', next = '' } = {}) => html`<form method="post" action="/login" class="stack-form">
+    <input type="hidden" name="next" value="${next}">
+    <label>Work email<input name="email" type="email" required autocomplete="email" value="${email}"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn primary">Log in</button>
+  </form>
+  <p class="muted small">Managers go to their dashboard. Staff go to their trainings. <b>Staff, first time?</b> Open the link your manager sent you and create your password there.</p>`;
+
 const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/app');
 
 function authPage(kind, { error, values = {}, next = '' } = {}) {
   const signup = kind === 'signup';
   const body = html`<section class="auth">
-  <h1>${signup ? 'Start your free workspace' : 'Manager login'}</h1>
-  <p class="muted">${signup ? 'Turn any training material into a staff quiz with Claude, then track who passed.' : 'Welcome back.'}</p>
+  <h1>${signup ? 'Start your free workspace' : 'Log in'}</h1>
+  <p class="muted">${signup ? 'Turn any training material into a staff quiz with Claude, then track who passed.' : 'For managers and staff.'}</p>
   ${error ? html`<p class="err" role="alert">${error}</p>` : ''}
-  <form method="post" action="/${kind}" class="stack-form">
+  ${!signup ? loginForm({ email: values.email, next }) : html`<form method="post" action="/signup" class="stack-form">
     <input type="hidden" name="next" value="${next}">
-    ${signup ? html`<label>Your name<input name="name" required autocomplete="name" value="${values.name || ''}"></label>
-    <label>Company<input name="company" required autocomplete="organization" value="${values.company || ''}"></label>` : ''}
+    ${html`<label>Your name<input name="name" required autocomplete="name" value="${values.name || ''}"></label>
+    <label>Company<input name="company" required autocomplete="organization" value="${values.company || ''}"></label>`}
     <label>Work email<input name="email" type="email" required autocomplete="email" value="${values.email || ''}"></label>
-    <label>Password<input name="password" type="password" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
-    <button class="btn primary">${signup ? 'Create workspace' : 'Log in'}</button>
-  </form>
+    <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn primary">Create workspace</button>
+  </form>`}
   <form method="post" action="/demo" class="demo-form"><button class="btn">Use the test account</button></form>
   <p class="muted small">${signup ? html`Already have an account? <a href="/login">Log in</a>` : html`New here? <a href="/signup">Create a workspace</a>`}</p>
-  <p class="muted small">Are you staff taking a training? <a href="/staff/login">Staff login</a></p>
 </section>`;
   return plain({ title: signup ? 'Sign up' : 'Log in', body }).s;
 }
 
 export function mountAuth(app) {
-  app.get('/login', (req, res) => (req.manager ? res.redirect('/app') : res.send(authPage('login', { next: req.query.next }))));
+  app.get('/login', async (req, res) => {
+    if (req.manager) return res.redirect('/app');
+    const me = await staffFromCookie(req);
+    if (me) return res.redirect(`/t/${me.token}`);
+    res.send(authPage('login', { next: req.query.next }));
+  });
   app.get('/signup', (req, res) => (req.manager ? res.redirect('/app') : res.send(authPage('signup'))));
 
   app.post('/login', async (req, res) => {
     const { email = '', password = '', next } = req.body;
     const m = await one('select * from managers where email=$1', [email.trim().toLowerCase()]);
-    if (!m || !(await bcrypt.compare(password, m.password_hash)))
-      return res.status(401).send(authPage('login', { error: 'That email and password don’t match.', values: { email }, next }));
-    await startSession(req, res, m.id);
-    res.redirect(safeNext(next));
+    if (m && (await bcrypt.compare(password, m.password_hash))) {
+      await startSession(req, res, m.id);
+      return res.redirect(safeNext(next));
+    }
+    // not a manager: maybe staff
+    const staffToken = await staffLogin(req, res, email, password);
+    if (staffToken) return res.redirect(`/t/${staffToken}`);
+    res.status(401).send(authPage('login', { error: 'That email and password don’t match.', values: { email }, next }));
   });
 
   app.post('/signup', async (req, res) => {
