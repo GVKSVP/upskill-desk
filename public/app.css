@@ -253,3 +253,5 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .home-login{margin:0;width:100%}.home-login h2{font-size:24px;margin:0 0 4px}
 @media(max-width:860px){.landing-grid{grid-template-columns:minmax(0,1fr)}.home-login{max-width:none}}
 .signed-in{display:grid;gap:8px;margin:0 0 16px}.signed-in p{margin:0}
+.score.held .big{color:var(--ok)}
+.pill.submitted{background:#e8edff;color:#3730a3}

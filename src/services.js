@@ -2,7 +2,7 @@
 // so Claude and a person editing in the app always get the same behaviour.
 import crypto from 'node:crypto';
 import { one, all, query, json } from './db.js';
-import { today } from './time.js';
+import { today, deadlineOf } from './time.js';
 import { kick } from './reminders.js';
 import { mailEnabled } from './mailer.js';
 
@@ -52,6 +52,7 @@ function normSettings(input, base) {
   if (input.pass_mark !== undefined) s.pass_mark = intIn(input.pass_mark, 0, 100, 'Pass mark');
   if (input.max_attempts !== undefined) s.max_attempts = intIn(input.max_attempts ?? 0, 0, 20, 'Attempts allowed');
   if (input.shuffle !== undefined) s.shuffle = !!input.shuffle;
+  if (input.results_after_due !== undefined) s.results_after_due = !!input.results_after_due;
   if (input.time_limit_min !== undefined)
     s.time_limit_min = input.time_limit_min === null || input.time_limit_min === '' || Number(input.time_limit_min) === 0
       ? null : intIn(input.time_limit_min, 1, 240, 'Time limit');
@@ -80,13 +81,13 @@ async function syncQuestions(quizId, qs) {
 }
 
 export async function createQuiz(mid, input) {
-  const s = normSettings(input, { title: '', description: '', summary: '', pass_mark: 70, max_attempts: 0, shuffle: false, time_limit_min: null });
+  const s = normSettings(input, { title: '', description: '', summary: '', pass_mark: 70, max_attempts: 0, shuffle: false, time_limit_min: null, results_after_due: true });
   const qs = (input.questions || []).map(normQuestion);
   const status = input.publish ? 'live' : 'draft';
   if (status === 'live' && !qs.length) throw new UserError('A quiz needs at least one question before it can go live');
-  const quiz = await one(`insert into quizzes(manager_id, title, description, summary, pass_mark, max_attempts, shuffle, time_limit_min, status)
-    values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-  [mid, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min, status]);
+  const quiz = await one(`insert into quizzes(manager_id, title, description, summary, pass_mark, max_attempts, shuffle, time_limit_min, status, results_after_due)
+    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+  [mid, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min, status, s.results_after_due]);
   await syncQuestions(quiz.id, qs.map((q) => ({ ...q, id: null })));
   if (status === 'live') kick();
   return getQuiz(mid, quiz.id);
@@ -108,8 +109,8 @@ export async function updateQuiz(mid, id, input) {
     if (cur.status === 'live' && !qs.length) throw new UserError('A live quiz needs at least one question');
   }
   await query(`update quizzes set title=$2, description=$3, summary=$4, pass_mark=$5, max_attempts=$6, shuffle=$7,
-    time_limit_min=$8, updated_at=now() where id=$1`,
-  [cur.id, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min]);
+    time_limit_min=$8, results_after_due=$9, updated_at=now() where id=$1`,
+  [cur.id, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min, s.results_after_due]);
   if (qs) await syncQuestions(cur.id, qs);
   return getQuiz(mid, cur.id);
 }
@@ -270,7 +271,7 @@ async function assignmentRows(mid, { quizId, employeeId } = {}) {
   const params = [mid];
   if (quizId) { params.push(Number(quizId)); where.push(`a.quiz_id=$${params.length}`); }
   if (employeeId) { params.push(Number(employeeId)); where.push(`a.employee_id=$${params.length}`); }
-  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, a.due_date, a.invited_at, a.reminded_at,
+  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, z.results_after_due, a.due_date, a.invited_at, a.reminded_at,
       e.id as employee_id, e.name, e.email, e.token, d.name as department,
       coalesce(max(t.score) filter (where t.submitted_at is not null), -1)::int as best,
       count(t.submitted_at)::int as tries,
@@ -396,12 +397,23 @@ export async function myTrainings(emp) {
   return rows.filter((r) => r.quiz_status === 'live');
 }
 
+// Staff see their score and answers only once the due date has ended (if the quiz says so).
+// Managers always see results straight away.
+export const resultsHeld = (row) => !!(row.results_after_due && row.due_date && Date.now() < deadlineOf(row.due_date));
+
+// What a staff member may see about one assignment: while results are held, nothing about scores.
+export function staffView(row) {
+  if (resultsHeld(row) && row.tries > 0) return { ...row, status: 'submitted', best: null, passed: false, pass_attempt: null, held: true };
+  return { ...row, held: false };
+}
+
 export async function staffAssignment(emp, aid) {
   const r = (await myTrainings(emp)).find((x) => x.id === Number(aid));
   if (!r) throw notFound('Training');
   const quiz = await getQuiz(emp.manager_id, r.quiz_id);
   let block = null;
-  if (r.passed) block = 'passed';
+  if (resultsHeld(r) && r.tries > 0) block = 'submitted';
+  else if (r.passed) block = 'passed';
   else if (r.status === 'overdue') block = 'closed';
   else if (quiz.max_attempts && r.tries >= quiz.max_attempts) block = 'no_tries';
   return { row: r, quiz, block, tries_left: quiz.max_attempts ? Math.max(0, quiz.max_attempts - r.tries) : null };
@@ -411,7 +423,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = cryp
 
 export async function startAttempt(emp, aid) {
   const { row, quiz, block } = await staffAssignment(emp, aid);
-  if (block) throw new UserError({ passed: 'You already passed this one.', closed: 'This quiz closed on its due date. Ask your manager to extend it.', no_tries: 'You have used all your attempts. Ask your manager for another.' }[block], 403);
+  if (block) throw new UserError({ passed: 'You already passed this one.', closed: 'This quiz closed on its due date. Ask your manager to extend it.', no_tries: 'You have used all your attempts. Ask your manager for another.', submitted: 'You already submitted this one. Your result appears after the due date.' }[block], 403);
   const att = await one('insert into attempts(assignment_id) values($1) returning id, started_at', [row.id]);
   let qs = quiz.questions.map((q) => ({ id: q.id, type: q.type, text: q.text, options: q.options.map((text, i) => ({ i, text })) }));
   if (quiz.shuffle) qs = shuffle(qs).map((q) => (q.type === 'tf' ? q : { ...q, options: shuffle(q.options) }));
@@ -419,8 +431,8 @@ export async function startAttempt(emp, aid) {
 }
 
 export async function submitAttempt(emp, attemptId, answers = {}) {
-  const att = await one(`select t.*, a.quiz_id from attempts t join assignments a on a.id=t.assignment_id
-    where t.id=$1 and a.employee_id=$2`, [Number(attemptId), emp.id]);
+  const att = await one(`select t.*, a.quiz_id, a.due_date, z.results_after_due from attempts t join assignments a on a.id=t.assignment_id
+    join quizzes z on z.id=a.quiz_id where t.id=$1 and a.employee_id=$2`, [Number(attemptId), emp.id]);
   if (!att) throw notFound('Attempt');
   if (att.submitted_at) throw new UserError('This attempt was already submitted');
   const quiz = await getQuiz(emp.manager_id, att.quiz_id);
@@ -435,9 +447,24 @@ export async function submitAttempt(emp, attemptId, answers = {}) {
   const passed = score >= quiz.pass_mark;
   await query('update attempts set submitted_at=now(), score=$2, correct_count=$3, total=$4, passed=$5, answers=$6::jsonb where id=$1',
     [att.id, score, right, total, passed, json(graded)]);
+  if (resultsHeld(att)) return { attempt_id: att.id, held: true, due_date: att.due_date };
   return {
     attempt_id: att.id, score, right, total, passed, pass_mark: quiz.pass_mark,
     review: quiz.questions.map((q, i) => ({ id: q.id, text: q.text, options: q.options, correct: q.correct, yours: graded[i].c, ok: graded[i].ok, explanation: q.explanation })),
+  };
+}
+
+// The staff member's best submitted attempt, question by question (shown once results are visible).
+export async function staffReview(emp, row) {
+  const t = await one(`select id, score, correct_count, total, passed, answers from attempts
+    where assignment_id=$1 and submitted_at is not null order by score desc, submitted_at desc limit 1`, [row.id]);
+  if (!t) return null;
+  const quiz = await getQuiz(emp.manager_id, row.quiz_id);
+  const by = Object.fromEntries((t.answers || []).map((g) => [g.q, g]));
+  return {
+    attempt_id: t.id, score: t.score, right: t.correct_count, total: t.total, passed: t.passed, pass_mark: quiz.pass_mark,
+    review: quiz.questions.map((q) => ({ id: q.id, text: q.text, options: q.options, correct: q.correct,
+      yours: by[q.id]?.c ?? null, ok: !!by[q.id]?.ok, explanation: q.explanation })),
   };
 }
 
@@ -448,9 +475,11 @@ export async function flagQuestion(emp, qid, note) {
   return { ok: true };
 }
 
-export async function certificate(emp, attemptId) {
-  return one(`select t.id, t.score, t.submitted_at, z.title as quiz, e.name, m.company
+export async function certificate(emp, attemptId, { manager = false } = {}) {
+  const c = await one(`select t.id, t.score, t.submitted_at, z.title as quiz, z.results_after_due, a.due_date, e.name, m.company
     from attempts t join assignments a on a.id=t.assignment_id join quizzes z on z.id=a.quiz_id
     join employees e on e.id=a.employee_id join managers m on m.id=e.manager_id
     where t.id=$1 and e.id=$2 and t.passed`, [Number(attemptId), emp.id]);
+  if (!c || (!manager && resultsHeld(c))) return null;
+  return c;
 }

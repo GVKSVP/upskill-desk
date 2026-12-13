@@ -33,7 +33,7 @@ export const fmtDate = (d) => {
 };
 
 export const STATUS = { passed: 'Passed', failed: 'Failed', not_started: 'Not started', overdue: 'Overdue' };
-const PILL = { ...STATUS, live: 'Live', draft: 'Draft', soon: 'Due soon' };
+const PILL = { ...STATUS, live: 'Live', draft: 'Draft', soon: 'Due soon', submitted: 'Submitted' };
 export const pill = (s) => html`<span class="pill ${s}">${PILL[s] || s}</span>`;
 
 const LOGO = raw(`<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`);

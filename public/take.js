@@ -52,13 +52,26 @@ async function submit() {
   catch (err) { submitting = false; toast(err.message, true); return; }
   window.removeEventListener('beforeunload', guard);
   quiz.hidden = true; result.hidden = false;
+  if (r.held) {
+    result.innerHTML = `<div class="score held"><div class="big">✓</div><h1>Submitted</h1>
+      <p class="muted">Thanks! Your score and the right answers will appear on this page after the due date ends${boot.due ? ` (end of ${esc(boot.due)})` : ''}.</p>
+      <div class="row gap" style="justify-content:center;margin-top:14px"><a class="btn primary" href="${base}">My trainings</a></div></div>`;
+    window.scrollTo(0, 0);
+    return;
+  }
+  showResult(r, true);
+  window.scrollTo(0, 0);
+}
+
+function showResult(r, fresh) {
+  result.hidden = false;
   result.innerHTML = `<div class="score ${r.passed ? 'pass' : 'fail'}">
       <div class="big">${r.score}%</div>
-      <h1>${r.passed ? 'You passed' : 'Not this time'}</h1>
+      ${fresh ? `<h1>${r.passed ? 'You passed' : 'Not this time'}</h1>` : `<h2>${r.passed ? 'You passed' : 'Your best result: not passed'}</h2>`}
       <p class="muted">${r.right} of ${r.total} right · pass mark ${r.pass_mark}%</p>
       <div class="row gap" style="justify-content:center;margin-top:14px">
-        ${r.passed ? `<a class="btn primary" href="${base}/certificate/${r.attempt_id}">Get your certificate</a>` : `<a class="btn primary" href="${base}/a/${boot.aid}">Read the summary and try again</a>`}
-        <a class="btn" href="${base}">My trainings</a></div></div>
+        ${r.passed ? `<a class="btn primary" href="${base}/certificate/${r.attempt_id}">Get your certificate</a>` : fresh ? `<a class="btn primary" href="${base}/a/${boot.aid}">Read the summary and try again</a>` : ''}
+        ${fresh ? `<a class="btn" href="${base}">My trainings</a>` : ''}</div></div>
     <h2 style="margin-bottom:12px">Review your answers</h2>
     ${r.review.map((q, i) => `<div class="tq rv ${q.ok ? '' : 'wrong'}" data-q="${q.id}">
       <p style="margin:0 0 6px;font-weight:600">${i + 1}. ${esc(q.text)}</p>
@@ -67,8 +80,8 @@ async function submit() {
       ${q.explanation ? `<div class="exp">${esc(q.explanation)}</div>` : ''}
       <button type="button" class="link small" data-flag>Was this question confusing?</button>
     </div>`).join('')}`;
-  window.scrollTo(0, 0);
 }
+if (boot.result) showResult(boot.result, false);
 
 result.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-flag], [data-send]'); if (!b) return;

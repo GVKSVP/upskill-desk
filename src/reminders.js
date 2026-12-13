@@ -49,6 +49,9 @@ export async function sweep(now = Date.now()) {
       from assignments a join quizzes z on z.id=a.quiz_id join employees e on e.id=a.employee_id join managers m on m.id=z.manager_id
       where z.status='live' and e.active and (a.invited_at is null or (a.due_date is not null and a.reminded_at is null))
         and not exists (select 1 from attempts t where t.assignment_id=a.id and t.passed)
+        -- results hidden until the due date: having submitted is enough, no reminder
+        and not (z.results_after_due and a.due_date is not null
+          and exists (select 1 from attempts t where t.assignment_id=a.id and t.submitted_at is not null))
       order by a.id limit 200`);
     for (const r of rows) {
       const deadline = r.due_date ? deadlineOf(r.due_date) : null;

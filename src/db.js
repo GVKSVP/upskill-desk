@@ -47,6 +47,7 @@ const SCHEMA = [
   `alter table assignments add column if not exists invited_at timestamptz`,
   `alter table assignments add column if not exists reminded_at timestamptz`,
   `alter table employees add column if not exists password_hash text`,
+  `alter table quizzes add column if not exists results_after_due boolean not null default true`,
   `create table if not exists staff_sessions(
     token text primary key, employee_id int not null references employees(id) on delete cascade,
     created_at timestamptz default now())`,

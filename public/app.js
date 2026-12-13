@@ -132,7 +132,7 @@ if (paste) {
 const ed = $('#editor');
 if (ed && boot.quiz) {
   const pick = (q) => ({ title: q.title, description: q.description, summary: q.summary, pass_mark: q.pass_mark, max_attempts: q.max_attempts,
-    shuffle: q.shuffle, time_limit_min: q.time_limit_min || 0, questions: q.questions.map((x) => ({ ...x, options: [...x.options] })) });
+    shuffle: q.shuffle, results_after_due: q.results_after_due !== false, time_limit_min: q.time_limit_min || 0, questions: q.questions.map((x) => ({ ...x, options: [...x.options] })) });
   let st = pick(boot.quiz);
   const flagsBy = {};
   (boot.flags || []).forEach((f) => (flagsBy[f.question_id] ||= []).push(f));
@@ -173,6 +173,7 @@ if (ed && boot.quiz) {
           <label>Tries allowed (0 = unlimited)<input type="number" min="0" max="20" data-f="max_attempts" value="${st.max_attempts}"></label>
           <label>Time limit, minutes (0 = none)<input type="number" min="0" max="240" data-f="time_limit_min" value="${st.time_limit_min}"></label>
           <label class="check"><input type="checkbox" data-f="shuffle" ${st.shuffle ? 'checked' : ''}> Shuffle for each person</label>
+          <label class="check"><input type="checkbox" data-f="results_after_due" ${st.results_after_due ? 'checked' : ''}> Hide scores and answers from staff until the due date ends (you see them straight away)</label>
         </div>
         <label>Read-first summary (staff read this before the questions)<textarea data-f="summary" rows="7" placeholder="Short lesson. Use ## for a heading, - for bullets, **bold**.">${esc(st.summary)}</textarea></label>
       </div></section>

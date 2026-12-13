@@ -22,6 +22,7 @@ const settings = {
   pass_mark: z.number().int().min(0).max(100).optional().describe('Percent needed to pass, default 70'),
   max_attempts: z.number().int().min(0).max(20).optional().describe('0 = unlimited'),
   shuffle: z.boolean().optional().describe('Shuffle question and option order for each person'),
+  results_after_due: z.boolean().optional().describe('Default true: staff see their score and the right answers only after the due date ends (one submission). The manager always sees results immediately. false = staff see results right after submitting.'),
   time_limit_min: z.number().int().min(0).max(240).optional().describe('Minutes allowed, 0 = no limit'),
 };
 

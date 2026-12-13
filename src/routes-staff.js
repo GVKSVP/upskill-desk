@@ -23,12 +23,12 @@ export function mountStaff(app) {
 
   r.get('/', async (req, res) => {
     const e = req.emp;
-    const list = await S.myTrainings(e);
-    const open = list.filter((x) => !x.passed);
+    const list = (await S.myTrainings(e)).map(S.staffView);
+    const open = list.filter((x) => !x.passed && !x.held && !(x.status === 'overdue'));
     const signedIn = (await staffFromCookie(req))?.id === e.id;
-    const body = html`${req.query.pw ? html`<p class="note ok" role="status">Password saved. Next time, go to <b>Staff login</b> and sign in with ${e.email}.</p>` : ''}
+    const body = html`${req.query.pw ? html`<p class="note ok" role="status">Password saved. Next time, log in on the Upskill Desk home page with ${e.email}.</p>` : ''}
     ${!e.has_password ? html`<section class="card setpw"><div><h2>Create your password</h2>
-      <p class="sub">So you can log in any time at Staff login with ${e.email}, without this link.</p></div>
+      <p class="sub">So you can log in any time on the Upskill Desk home page with ${e.email}, without this link.</p></div>
       <a class="btn primary" href="/t/${e.token}/password">Create password</a></section>` : ''}
     <section class="staff-head">
       <div class="row gap staff-acct"><p class="muted">${e.company}</p>
@@ -37,10 +37,11 @@ export function mountStaff(app) {
       <h1>Hi ${e.name.split(' ')[0]}, ${open.length ? `you have ${open.length} training${open.length === 1 ? '' : 's'} to do` : 'you’re all caught up'}</h1>
     </section>
     ${list.length ? html`<ul class="trainings">${list.map((x) => html`<li class="card">
-      <div><h2>${x.quiz}</h2><p class="sub">${x.due_date ? `Due ${fmtDate(x.due_date)}` : 'No due date'}${x.best != null ? ` · best score ${x.best}%` : ''}</p></div>
+      <div><h2>${x.quiz}</h2><p class="sub">${x.due_date ? `Due ${fmtDate(x.due_date)}` : 'No due date'}${x.held ? ` · your result appears after ${fmtDate(x.due_date)}` : x.best != null ? ` · best score ${x.best}%` : ''}</p></div>
       <div class="row gap">${pill(x.status)}
-        ${x.passed ? html`<a class="btn" href="/t/${e.token}/certificate/${x.pass_attempt}">Certificate</a>`
-          : x.status === 'overdue' ? html`<span class="sub">Closed. Ask your manager to extend it.</span>`
+        ${x.held ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">View</a>`
+          : x.passed ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">See result</a><a class="btn primary" href="/t/${e.token}/certificate/${x.pass_attempt}">Certificate</a>`
+          : x.status === 'overdue' ? (x.tries ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">See result</a>` : html`<span class="sub">Closed. Ask your manager to extend it.</span>`)
           : html`<a class="btn primary" href="/t/${e.token}/a/${x.id}">${x.tries ? 'Try again' : 'Start'}</a>`}</div>
     </li>`)}</ul>` : html`<p class="lede">Nothing assigned to you yet.</p>`}`;
     res.send(plain({ title: 'My trainings', body }).s);
@@ -51,6 +52,8 @@ export function mountStaff(app) {
     let a;
     try { a = await S.staffAssignment(e, req.params.aid); } catch { return res.status(404).send(denied()); }
     const { quiz, row, block, tries_left } = a;
+    const held = block === 'submitted';
+    const result = !held && row.tries > 0 ? await S.staffReview(e, row) : null;
     const body = html`<p class="crumbs"><a href="/t/${e.token}">My trainings</a></p>
     <section id="intro">
       <h1>${quiz.title}</h1>
@@ -63,17 +66,19 @@ export function mountStaff(app) {
         ${tries_left != null ? html`<li><b>${tries_left}</b> ${tries_left === 1 ? 'try' : 'tries'} left</li>` : ''}
       </ul>
       ${quiz.summary ? html`<article class="lesson card"><p class="eyebrow">Read this first</p>${lesson(quiz.summary)}</article>` : ''}
-      ${block === 'passed' ? html`<p class="note ok">You passed with ${row.best}%. <a href="/t/${e.token}/certificate/${row.pass_attempt}">See your certificate</a></p>`
-        : block ? html`<p class="note">${block === 'closed' ? 'This quiz closed on its due date. Ask your manager to extend it.' : 'You have used all your tries. Ask your manager for another.'}</p>`
-        : html`<button class="btn primary big" id="start">${quiz.time_limit_min ? `Start the ${quiz.time_limit_min}-minute quiz` : 'Start the quiz'}</button>`}
+      ${held ? html`<p class="note ok" role="status"><b>✓ Submitted.</b> Your score and the right answers will appear here after the due date ends (end of ${fmtDate(row.due_date)}).</p>`
+        : block === 'passed' ? html`<p class="note ok">You passed with ${row.best}%. <a href="/t/${e.token}/certificate/${row.pass_attempt}">See your certificate</a></p>`
+        : block ? html`<p class="note">${block === 'closed' ? (row.tries ? 'This quiz closed on its due date. Your result is below.' : 'This quiz closed on its due date. Ask your manager to extend it.') : 'You have used all your tries. Ask your manager for another.'}</p>`
+        : html`${quiz.results_after_due && row.due_date ? html`<p class="sub">You can submit once. Your score and the answers appear after the due date ends.</p>` : ''}<button class="btn primary big" id="start">${quiz.time_limit_min ? `Start the ${quiz.time_limit_min}-minute quiz` : row.tries ? 'Try again' : 'Start the quiz'}</button>`}
     </section>
     <section id="quiz" hidden></section>
     <section id="result" hidden></section>`;
-    res.send(plain({ title: quiz.title, body, script: 'take', data: { token: e.token, aid: row.id } }).s);
+    res.send(plain({ title: quiz.title, body, script: 'take', data: { token: e.token, aid: row.id, result, due: row.due_date ? fmtDate(row.due_date) : null } }).s);
   });
 
   r.get('/certificate/:attemptId', async (req, res) => {
-    const c = await S.certificate(req.emp, req.params.attemptId);
+    // the manager of this person may always open it; the person only once results are visible
+    const c = await S.certificate(req.emp, req.params.attemptId, { manager: req.manager?.id === req.emp.manager_id });
     if (!c) return res.status(404).send(denied());
     res.send(bare('Certificate', html`<main class="cert-wrap">
       <article class="cert">
