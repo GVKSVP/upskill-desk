@@ -35,7 +35,7 @@ const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.starts
 function authPage(kind, { error, values = {}, next = '' } = {}) {
   const signup = kind === 'signup';
   const body = html`<section class="auth">
-  <h1>${signup ? 'Start your free workspace' : 'Log in'}</h1>
+  <h1>${signup ? 'Start your free workspace' : 'Manager login'}</h1>
   <p class="muted">${signup ? 'Turn any training material into a staff quiz with Claude, then track who passed.' : 'Welcome back.'}</p>
   ${error ? html`<p class="err" role="alert">${error}</p>` : ''}
   <form method="post" action="/${kind}" class="stack-form">
@@ -48,6 +48,7 @@ function authPage(kind, { error, values = {}, next = '' } = {}) {
   </form>
   <form method="post" action="/demo" class="demo-form"><button class="btn">Use the test account</button></form>
   <p class="muted small">${signup ? html`Already have an account? <a href="/login">Log in</a>` : html`New here? <a href="/signup">Create a workspace</a>`}</p>
+  <p class="muted small">Are you staff taking a training? <a href="/staff/login">Staff login</a></p>
 </section>`;
   return plain({ title: signup ? 'Sign up' : 'Log in', body }).s;
 }

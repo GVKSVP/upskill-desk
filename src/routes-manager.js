@@ -183,7 +183,7 @@ export function mountManager(app) {
         ${team.length ? html`<div class="scroll"><table class="list stack" id="team">
           <thead><tr><th>Person</th><th>Department</th><th>Passed</th><th></th></tr></thead>
           <tbody>${team.map((p) => html`<tr data-q="${`${p.name} ${p.email} ${p.department || ''}`.toLowerCase()}">
-            <td><b>${p.name}</b><span class="sub">${p.email}</span></td>
+            <td><b>${p.name}</b><span class="sub">${p.email} · ${p.has_login ? 'has a staff login' : 'no password yet'}</span></td>
             <td><input class="dept-input" list="depts" value="${p.department || ''}" data-eid="${p.id}" aria-label="Department for ${p.name}" placeholder="None"></td>
             <td>${p.passed}/${p.assigned}</td>
             <td class="acts"><button class="btn small" data-copy="${base}/t/${p.token}">Copy private link</button>

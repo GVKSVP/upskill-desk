@@ -1,6 +1,7 @@
 import express from 'express';
 import { html, plain, bare, pill, lesson, fmtDate } from './html.js';
 import * as S from './services.js';
+import { staffFromCookie } from './staff-auth.js';
 
 const denied = () => plain({
   title: 'No access',
@@ -24,8 +25,15 @@ export function mountStaff(app) {
     const e = req.emp;
     const list = await S.myTrainings(e);
     const open = list.filter((x) => !x.passed);
-    const body = html`<section class="staff-head">
-      <p class="muted">${e.company}</p>
+    const signedIn = (await staffFromCookie(req))?.id === e.id;
+    const body = html`${req.query.pw ? html`<p class="note ok" role="status">Password saved. Next time, go to <b>Staff login</b> and sign in with ${e.email}.</p>` : ''}
+    ${!e.has_password ? html`<section class="card setpw"><div><h2>Create your password</h2>
+      <p class="sub">So you can log in any time at Staff login with ${e.email}, without this link.</p></div>
+      <a class="btn primary" href="/t/${e.token}/password">Create password</a></section>` : ''}
+    <section class="staff-head">
+      <div class="row gap staff-acct"><p class="muted">${e.company}</p>
+        ${e.has_password ? html`<a class="small" href="/t/${e.token}/password">Change password</a>` : ''}
+        ${signedIn ? html`<form method="post" action="/staff/logout"><button class="btn small ghost">Log out</button></form>` : ''}</div>
       <h1>Hi ${e.name.split(' ')[0]}, ${open.length ? `you have ${open.length} training${open.length === 1 ? '' : 's'} to do` : 'you’re all caught up'}</h1>
     </section>
     ${list.length ? html`<ul class="trainings">${list.map((x) => html`<li class="card">

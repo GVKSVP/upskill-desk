@@ -33,7 +33,7 @@ The test account starts empty: everything in it was created through Claude.
 |---|---|
 | Quizzes | Claude creates them; multiple choice and true/false with explanations; editor; read-first summary; draft and live; duplicate; pass mark, tries allowed, shuffle, time limit |
 | Team | Only the manager adds staff (one at a time, a pasted list, or through Claude); departments; removing someone turns their links off |
-| Staff | Private link per person, no login; "My trainings" page; due dates that close the quiz; score and explanations; flag a confusing question; certificate |
+| Staff | Staff login (work email + password, created from the private link the manager sends) or just the private link; "My trainings" page; due dates that close the quiz; score and explanations; flag a confusing question; certificate |
 | Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
 | Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export |
 

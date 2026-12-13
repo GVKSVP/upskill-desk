@@ -8,6 +8,7 @@ import { mountMcp } from './mcp.js';
 import { mountAuth, loadManager, DEMO } from './auth.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
+import { mountStaffAuth } from './staff-auth.js';
 import { html, plain } from './html.js';
 import { UserError } from './services.js';
 import { startReminders, setBase } from './reminders.js';
@@ -34,7 +35,8 @@ app.get('/', (req, res) => {
     <p class="lede">Give Claude a policy, handbook, SOP or just a topic. It writes the quiz. Upskill Desk sends each person a private link, grades them, issues certificates and shows you who is behind.</p>
     <div class="row gap"><a class="btn primary big" href="/signup">Start free</a>
       <form method="post" action="/demo"><button class="btn big">Use the test account</button></form>
-      <a class="btn big ghost" href="/login">Log in</a></div>
+      <a class="btn big ghost" href="/login">Manager login</a>
+      <a class="btn big ghost" href="/staff/login">Staff login</a></div>
     <ol class="how">
       <li><b>Ask Claude</b><span>“Make a quiz from our leave policy, due Friday.”</span></li>
       <li><b>Check it in Upskill Desk</b><span>Edit any question, set the pass mark, publish.</span></li>
@@ -47,6 +49,7 @@ app.get('/', (req, res) => {
 
 mountAuth(app);
 mountManager(app);
+mountStaffAuth(app);
 mountStaff(app);
 
 app.use((req, res) => res.status(404).send(plain({ title: 'Not found', body: html`<section class="center-msg"><h1>Page not found</h1><p><a href="/">Go home</a></p></section>` }).s));

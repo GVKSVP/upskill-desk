@@ -187,12 +187,13 @@ export async function removeEmployee(mid, idOrEmail) {
   const e = await one('select id, name, email from employees where manager_id=$1 and active and (email=$2 or id::text=$2)', [mid, key]);
   if (!e) throw notFound('Staff member');
   // a new token means every link they had stops working
-  await query('update employees set active=false, token=$2 where id=$1', [e.id, tok()]);
+  await query('update employees set active=false, token=$2, password_hash=null where id=$1', [e.id, tok()]);
+  await query('delete from staff_sessions where employee_id=$1', [e.id]); // and their login stops working
   return { removed: e.email };
 }
 
 export async function listTeam(mid) {
-  return all(`select e.id, e.name, e.email, e.token, d.name as department,
+  return all(`select e.id, e.name, e.email, e.token, d.name as department, (e.password_hash is not null) as has_login,
       (select count(*)::int from assignments a where a.employee_id=e.id) as assigned,
       (select count(distinct a.id)::int from assignments a join attempts t on t.assignment_id=a.id where a.employee_id=e.id and t.passed) as passed
     from employees e left join departments d on d.id=e.department_id
@@ -383,7 +384,7 @@ export async function report(mid, dept) {
 
 export async function staffByToken(token) {
   if (!token || token.length < 10) return null;
-  return one(`select e.id, e.name, e.email, e.manager_id, e.token, m.company from employees e join managers m on m.id=e.manager_id
+  return one(`select e.id, e.name, e.email, e.manager_id, e.token, (e.password_hash is not null) as has_password, m.company from employees e join managers m on m.id=e.manager_id
     where e.token=$1 and e.active`, [token]);
 }
 
