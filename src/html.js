@@ -1,5 +1,8 @@
 // Tiny HTML templating: every value is escaped unless wrapped in raw().
 class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
+// Changes on every deploy, so browsers fetch the new CSS and scripts.
+const V = Date.now().toString(36);
+
 export const raw = (s) => new Raw(String(s));
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v) => (v == null || v === false ? '' : v instanceof Raw ? v.s : Array.isArray(v) ? v.map(fmt).join('') : esc(v));
@@ -41,7 +44,7 @@ function head(title) {
 <title>${title} · Upskill Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/app.css?v=${V}">
 <link rel="icon" href="data:image/svg+xml,${raw(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2f3ad6"/><path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'))}">
 </head>`;
 }
@@ -57,7 +60,7 @@ export function page({ title, manager, active, body, data, script = 'app' }) {
 </div></header>
 <main class="wrap">${body}</main>
 <div id="toast" role="status" aria-live="polite"></div>
-${data !== undefined ? boot(data) : ''}<script src="/static/${script}.js" defer></script>
+${data !== undefined ? boot(data) : ''}<script src="/static/${script}.js?v=${V}" defer></script>
 </body></html>`;
 }
 
@@ -67,7 +70,7 @@ export function plain({ title, body, data, script, cls = '' }) {
 <header class="top slim"><div class="wrap topin"><a class="brand" href="/">${LOGO}<span>Upskill Desk</span></a></div></header>
 <main class="wrap narrow">${body}</main>
 <div id="toast" role="status" aria-live="polite"></div>
-${data !== undefined ? boot(data) : ''}${script ? html`<script src="/static/${script}.js" defer></script>` : ''}
+${data !== undefined ? boot(data) : ''}${script ? html`<script src="/static/${script}.js?v=${V}" defer></script>` : ''}
 </body></html>`;
 }
 

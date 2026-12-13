@@ -23,6 +23,8 @@ app.use((req, res, next) => { if (!/^(localhost|127\.|\[::1\])/.test(req.hostnam
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '1h' }));
+// Pages depend on who is signed in, so browsers must never reuse an old copy.
+app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 mountMcp(app, baseOf); // has its own JSON parser and key check
 
 app.use(express.json({ limit: '1mb' }));
