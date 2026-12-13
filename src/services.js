@@ -189,6 +189,9 @@ export async function removeEmployee(mid, idOrEmail) {
   // a new token means every link they had stops working
   await query('update employees set active=false, token=$2, password_hash=null where id=$1', [e.id, tok()]);
   await query('delete from staff_sessions where employee_id=$1', [e.id]); // and their login stops working
+  // drop departments nobody is in any more, so old names don't linger as suggestions
+  await query(`delete from departments d where d.manager_id=$1
+    and not exists (select 1 from employees x where x.department_id=d.id and x.active)`, [mid]);
   return { removed: e.email };
 }
 
