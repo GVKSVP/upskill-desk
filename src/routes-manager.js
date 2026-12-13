@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireManager } from './auth.js';
+import { requireManager, isDemo } from './auth.js';
 import { html, page, pill, fmtDate, STATUS } from './html.js';
 import { query } from './db.js';
 import { mailEnabled } from './mailer.js';
@@ -248,7 +248,7 @@ export function mountManager(app) {
       <section class="card">
         <h2>Your MCP link</h2>
         <div class="keybox"><code id="mcp-url">${url}</code><button class="btn primary" data-copy="${url}">Copy</button></div>
-        <p class="sub">Keep it private: anyone with this link can manage your quizzes. <button class="link" data-act="rotate">Make a new link</button> (the old one stops working).</p>
+        <p class="sub">Keep it private: anyone with this link can manage your quizzes. ${isDemo(req.manager) ? 'The test account’s link can’t be changed, so it keeps working for everyone trying it.' : html`<button class="link" data-act="rotate">Make a new link</button> (the old one stops working).`}</p>
         <h3>Add it to Claude in 3 steps</h3>
         <ol class="steps">
           <li>In Claude, open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
@@ -289,7 +289,9 @@ export function mountManager(app) {
   r.patch('/api/employees/:id', api((req, mid) => S.updateEmployee(mid, req.params.id, req.body)));
   r.delete('/api/employees/:id', api((req, mid) => S.removeEmployee(mid, req.params.id)));
   r.post('/api/flags/:id/resolve', api((req, mid) => S.resolveFlag(mid, req.params.id)));
-  r.post('/api/key/rotate', api(async (req, mid) => { await query('update managers set api_key=$2 where id=$1', [mid, S.tok(24)]); }));
+  r.post('/api/key/rotate', api(async (req, mid) => {
+    if (isDemo(req.manager)) throw new S.UserError('The test account’s link can’t be changed, so it keeps working for everyone trying it.', 403);
+    await query('update managers set api_key=$2 where id=$1', [mid, S.tok(24)]); }));
 
   app.use(['/app', '/api'], requireManager);
   app.use(r);

@@ -33,7 +33,7 @@ export function mountStaff(app) {
     <section class="staff-head">
       <div class="row gap staff-acct"><p class="muted">${e.company}</p>
         ${e.has_password ? html`<a class="small" href="/t/${e.token}/password">Change password</a>` : ''}
-        ${signedIn ? html`<form method="post" action="/staff/logout"><button class="btn small ghost">Log out</button></form>` : ''}</div>
+        ${signedIn ? html`<form method="post" action="/logout"><button class="btn small ghost">Log out</button></form>` : ''}</div>
       <h1>Hi ${e.name.split(' ')[0]}, ${open.length ? `you have ${open.length} training${open.length === 1 ? '' : 's'} to do` : 'you’re all caught up'}</h1>
     </section>
     ${list.length ? html`<ul class="trainings">${list.map((x) => html`<li class="card">

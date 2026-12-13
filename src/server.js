@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { initDb } from './db.js';
 import { seedDemo } from './seed.js';
 import { mountMcp } from './mcp.js';
-import { mountAuth, loadManager, DEMO, loginForm } from './auth.js';
+import { mountAuth, loadManager, DEMO, loginForm, signedInNote } from './auth.js';
+import { whoAmI, pruneSessions } from './sessions.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { mountStaffAuth } from './staff-auth.js';
@@ -42,7 +43,7 @@ app.get('/', (req, res) => {
       <section class="auth home-login" aria-labelledby="login-h">
         <h2 id="login-h">Log in</h2>
         <p class="muted">For managers and staff. We open the right page for you.</p>
-        ${req.manager ? html`<p><a class="btn primary" href="/app">Open my dashboard</a></p>` : loginForm()}
+        ${signedInNote(whoAmI(req))}${loginForm()}
       </section>
     </div>
     <ol class="how">
@@ -74,4 +75,5 @@ const port = Number(process.env.PORT) || 3000;
 await initDb();
 await seedDemo();
 startReminders();
+setInterval(() => pruneSessions().catch(() => {}), 6 * 3600e3).unref();
 app.listen(port, () => console.log(`Upskill Desk running on http://localhost:${port}`));
