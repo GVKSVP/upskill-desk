@@ -52,7 +52,7 @@ export function mountManager(app) {
     </section>` : html`
     <section class="dash-head">
       <h1>${t.assigned ? html`${t.completion}% of assigned training is done` : 'No training assigned yet'}</h1>
-      <p class="lede">${t.passed} of ${t.assigned} assignments passed across ${live} live ${live === 1 ? 'quiz' : 'quizzes'}${o.behind ? html` · <b>${o.behind.name}</b> is furthest behind at ${o.behind.completion}%` : ''}.</p>
+      <p class="lede">${t.submitted} of ${t.assigned} assignments submitted, ${t.passed} passed, across ${live} live ${live === 1 ? 'quiz' : 'quizzes'}${o.behind ? html` · <b>${o.behind.name}</b> is furthest behind at ${o.behind.completion}%` : ''}.</p>
       <div class="kpis">
         <div><b>${o.team_size}</b><span>staff on the team</span></div>
         <div><b>${live}</b><span>live quizzes</span></div>
@@ -63,11 +63,12 @@ export function mountManager(app) {
     <section class="card">
       <div class="card-head"><h2>Quizzes</h2><button class="btn small" data-act="new-quiz">New blank quiz</button></div>
       <div class="scroll"><table class="list">
-        <thead><tr><th>Quiz</th><th>Status</th><th>Completion</th><th>Passed</th><th>Overdue</th><th>Flags</th></tr></thead>
+        <thead><tr><th>Quiz</th><th>Status</th><th>Completion</th><th>Submitted</th><th>Passed</th><th>Overdue</th><th>Flags</th></tr></thead>
         <tbody>${o.quizzes.map((q) => html`<tr>
           <td><a class="strong" href="/app/quizzes/${q.id}">${q.title}</a><span class="sub">${q.questions} questions · pass mark ${q.pass_mark}%</span></td>
           <td>${pill(q.status === 'live' ? 'live' : 'draft')}</td>
           <td class="w-meter">${q.assigned ? html`${bar(q.completion)}<span class="sub">${q.completion}%</span>` : html`<a href="/app/quizzes/${q.id}/people" class="sub">Not assigned yet</a>`}</td>
+          <td>${q.submitted}/${q.assigned}</td>
           <td>${q.passed}/${q.assigned}</td>
           <td>${q.overdue ? html`<span class="warn-text">${q.overdue}</span>` : '0'}</td>
           <td>${q.open_flags ? html`<a href="/app/quizzes/${q.id}/insights" class="warn-text">${q.open_flags}</a>` : '0'}</td>

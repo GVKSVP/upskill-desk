@@ -171,6 +171,7 @@ if (ed && boot.quiz) {
         <button type="button" class="btn small danger-ghost" data-q="del">Delete</button></div>
       ${fl.length ? `<div class="flagbox"><b>🚩 Flagged as confusing by ${fl.length} ${fl.length === 1 ? 'person' : 'people'}.</b> Editing this question and saving resolves the flags.${fl.map((f) => `<p>“${esc(f.note || 'No note')}” (${esc(f.by || 'staff member')})</p>`).join('')}</div>` : ''}
       <label>Question<textarea data-k="text" rows="2">${esc(q.text)}</textarea></label>
+      ${q.correct == null ? '<p class="pick-right" role="status">Click the circle next to the right answer.</p>' : ''}
       <div class="opts" role="radiogroup" aria-label="Answer options; pick the right one">
         ${opts.map((o, k) => `<div class="opt ${q.correct === k ? 'right' : ''}">
           <input type="radio" name="c${i}" value="${k}" ${q.correct === k ? 'checked' : ''} aria-label="Mark option ${k + 1} as the right answer">
@@ -224,23 +225,25 @@ if (ed && boot.quiz) {
     const t = e.target, card = t.closest('.qcard'); if (!card) return;
     const q = st.questions[+card.dataset.qi];
     if (t.type === 'radio') { q.correct = +t.value; render(); setDirty(true); }
-    if (t.dataset.k === 'type') { q.type = t.value; if (q.type === 'tf') { q.options = ['True', 'False']; q.correct = Math.min(q.correct, 1); } else if (q.options.length < 2) q.options = ['', '']; render(); setDirty(true); }
+    if (t.dataset.k === 'type') { q.type = t.value; if (q.type === 'tf') { q.options = ['True', 'False']; if (q.correct != null) q.correct = Math.min(q.correct, 1); } else if (q.options.length < 2) q.options = ['', '']; render(); setDirty(true); }
   });
   ed.addEventListener('click', run(async (e) => {
     const b = e.target.closest('[data-q], #save'); if (!b) return;
     if (b.id === 'save') return save();
     const card = b.closest('.qcard'), i = card ? +card.dataset.qi : -1, qs = st.questions;
     const act = b.dataset.q;
-    if (act === 'addq') qs.push({ id: null, type: 'mcq', text: '', options: ['', '', '', ''], correct: 0, explanation: '' });
+    if (act === 'addq') qs.push({ id: null, type: 'mcq', text: '', options: ['', '', '', ''], correct: null, explanation: '' });
     if (act === 'del') { if (!confirm(`Delete question ${i + 1}?`)) return; qs.splice(i, 1); }
     if (act === 'up') [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
     if (act === 'down') [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
     if (act === 'addopt') qs[i].options.push('');
-    if (act === 'delopt') { const k = +b.dataset.oi; qs[i].options.splice(k, 1); if (qs[i].correct >= k && qs[i].correct > 0) qs[i].correct--; }
+    if (act === 'delopt') { const k = +b.dataset.oi; qs[i].options.splice(k, 1); if (qs[i].correct === k) qs[i].correct = null; else if (qs[i].correct > k) qs[i].correct--; }
     render(); setDirty(true);
     if (act === 'addq') { const last = ed.querySelectorAll('.qcard'); last[last.length - 1].scrollIntoView({ block: 'center' }); $('textarea', last[last.length - 1]).focus(); }
   }));
   async function save() {
+    const missing = st.questions.findIndex((q) => q.correct == null);
+    if (missing >= 0) { document.getElementById(`q-${st.questions[missing].id || 'new' + missing}`)?.scrollIntoView({ block: 'center' }); throw new Error(`Question ${missing + 1}: pick the right answer before saving.`); }
     const saved = await api('PUT', `/api/quizzes/${boot.quiz.id}`, st);
     // flags on questions that changed are resolved on the server
     const keep = new Set(saved.questions.map((q) => q.id));

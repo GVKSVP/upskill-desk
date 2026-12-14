@@ -28,6 +28,8 @@ function normQuestion(q, i) {
   if (type === 'mcq' && (options.length < 2 || options.length > 6))
     throw new UserError(`Question ${i + 1} needs 2 to 6 options`);
   let c = q.correct ?? q.correct_index;
+  if (c === undefined || c === null || (typeof c === 'string' && !c.trim()))
+    throw new UserError(`Question ${i + 1}: pick the right answer`);
   if (typeof c === 'boolean') c = c ? 0 : 1;
   if (typeof c === 'string' && !/^\d+$/.test(c.trim())) {
     c = options.findIndex((o) => o.toLowerCase() === c.trim().toLowerCase());
@@ -286,8 +288,8 @@ async function assignmentRows(mid, { quizId, employeeId } = {}) {
 }
 
 const tally = (rows) => {
-  const c = { assigned: rows.length, passed: 0, failed: 0, not_started: 0, overdue: 0 };
-  rows.forEach((r) => c[r.status]++);
+  const c = { assigned: rows.length, submitted: 0, passed: 0, failed: 0, not_started: 0, overdue: 0 };
+  rows.forEach((r) => { c[r.status]++; if (r.tries > 0) c.submitted++; });
   c.completion = rows.length ? Math.round((c.passed / rows.length) * 100) : 0;
   return c;
 };

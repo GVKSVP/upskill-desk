@@ -261,3 +261,5 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .upload{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 4px}.upload .btn{cursor:pointer}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .upload:focus-within .btn{outline:2px solid var(--brand,#4338ca);outline-offset:2px}
+
+.pick-right{margin:4px 0 6px;color:#b45309;font-weight:600;font-size:.9rem}
