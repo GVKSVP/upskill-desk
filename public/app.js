@@ -123,6 +123,23 @@ if (paste) {
     pre.textContent = rows.length ? `${ok.length} ${ok.length === 1 ? 'person' : 'people'} found${bad ? `, ${bad} line${bad === 1 ? '' : 's'} without a name or email will be skipped` : ''}.` : '';
     btn.disabled = !ok.length;
   });
+  // Excel / CSV: the server reads the file, we drop the people into the list for the same preview.
+  const file = $('#sheet-file'), note = $('#sheet-note');
+  file?.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    note.textContent = `Reading ${f.name}…`;
+    try {
+      const r = await fetch('/api/employees/import', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(f.name) }, body: f });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Could not read that file');
+      const clean = (x) => String(x || '').replace(/[,;\t\n]+/g, ' ').trim();
+      ta.value = d.people.map((p) => [clean(p.name), clean(p.email), clean(p.department)].join('\t')).join('\n');
+      ta.dispatchEvent(new Event('input'));
+      note.textContent = `Read ${d.people.length} ${d.people.length === 1 ? 'person' : 'people'} from ${f.name}${d.skipped.length ? `; ${d.skipped.length} row${d.skipped.length === 1 ? '' : 's'} without a name or valid email skipped` : ''}${d.truncated ? ' (first 2,000 rows only)' : ''}. Check the list below, then click Add all.`;
+      ta.scrollIntoView({ block: 'center' });
+    } catch (err) { note.textContent = ''; toast(err.message, true); }
+    file.value = '';
+  });
   paste.addEventListener('submit', run(async (e) => {
     e.preventDefault();
     const people = parse().filter((r) => !r.bad && r.name);

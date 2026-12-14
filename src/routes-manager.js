@@ -4,6 +4,7 @@ import { html, page, pill, fmtDate, STATUS } from './html.js';
 import { query } from './db.js';
 import { mailEnabled } from './mailer.js';
 import { claudeSignIns, disconnectClaude } from './oauth.js';
+import { readStaffFile } from './sheets.js';
 import * as S from './services.js';
 
 const emailNote = (p) => {
@@ -203,8 +204,14 @@ export function mountManager(app) {
           </form>
         </section>
         <section class="card">
-          <h2>Paste a list</h2>
-          <p class="sub">One person per line: name, email, department. Copy straight from a spreadsheet; commas or tabs both work.</p>
+          <h2>Add many at once</h2>
+          <div class="upload">
+            <label class="btn" for="sheet-file">Upload Excel or CSV</label>
+            <input type="file" id="sheet-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden">
+            <span class="sub">Columns: <b>Name</b>, <b>Email</b>, <b>Department</b> (any order; the header row is optional).</span>
+          </div>
+          <p id="sheet-note" class="sub" aria-live="polite"></p>
+          <p class="sub">Or paste a list, one person per line: name, email, department. Commas or tabs both work.</p>
           <form id="paste" class="stack-form">
             <textarea name="list" rows="6" placeholder="Priya Sharma, priya@company.com, Sales&#10;Rahul Mehta, rahul@company.com, Warehouse" aria-label="List of people"></textarea>
             <p id="paste-preview" class="sub" aria-live="polite"></p>
@@ -294,6 +301,8 @@ export function mountManager(app) {
   r.post('/api/quizzes/:id/assign', api((req, mid) => S.assignQuiz(mid, req.params.id, req.body)));
   r.patch('/api/assignments/:id', api((req, mid) => S.setDue(mid, req.params.id, req.body.due_date)));
   r.delete('/api/assignments/:id', api((req, mid) => S.unassign(mid, req.params.id)));
+  // Excel / CSV upload: read the file and hand the people back for the preview (nothing is saved yet)
+  r.post('/api/employees/import', express.raw({ type: () => true, limit: '5mb' }), api((req) => readStaffFile(req.body, req.get('x-filename') || '')));
   r.post('/api/employees', api((req, mid) => S.addEmployees(mid, req.body.people)));
   r.patch('/api/employees/:id', api((req, mid) => S.updateEmployee(mid, req.params.id, req.body)));
   r.delete('/api/employees/:id', api((req, mid) => S.removeEmployee(mid, req.params.id)));

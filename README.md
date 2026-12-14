@@ -38,7 +38,7 @@ disconnect Claude from the **Connect Claude** page.
 | Area | Features |
 |---|---|
 | Quizzes | Claude creates them; multiple choice and true/false with explanations; editor; read-first summary; draft and live; duplicate; pass mark, tries allowed, shuffle, time limit |
-| Team | Only the manager adds staff (one at a time, a pasted list, or through Claude); departments; removing someone turns their links off |
+| Team | Only the manager adds staff (one at a time, a pasted list, an uploaded Excel `.xlsx` or `.csv` file with Name, Email and Department columns, or through Claude); departments; removing someone turns their links off |
 | Staff | One login page for everyone: staff use their work email + a password they create from the private link the manager sends (or just the link); "My trainings" page; due dates that close the quiz; score, right answers and explanations shown after the due date ends (the manager sees results at once; can be switched off per quiz); flag a confusing question; certificate |
 | Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
 | Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export |
