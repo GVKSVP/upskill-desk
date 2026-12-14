@@ -255,3 +255,6 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .signed-in{display:grid;gap:8px;margin:0 0 16px}.signed-in p{margin:0}
 .score.held .big{color:var(--ok)}
 .pill.submitted{background:#e8edff;color:#3730a3}
+.other-way{margin-top:18px}.other-way summary{cursor:pointer;color:var(--mut);font-weight:600}
+.oauth details{margin-top:10px}.oauth details summary{cursor:pointer;color:var(--mut)}
+.oauth .btn{width:100%}

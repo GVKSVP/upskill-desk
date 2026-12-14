@@ -6,6 +6,7 @@ import { z } from 'zod';
 import express from 'express';
 import { one } from './db.js';
 import * as S from './services.js';
+import { mcpBearer } from './oauth.js';
 
 const question = z.object({
   type: z.enum(['mcq', 'tf']).default('mcq').describe('mcq = multiple choice, tf = true/false'),
@@ -122,16 +123,29 @@ Always share the app link from the result so the manager can review and edit it.
 }
 
 export function mountMcp(app, baseOf) {
-  const handler = async (req, res) => {
-    const manager = await one('select id, company from managers where api_key=$1', [req.params.key]);
-    if (!manager) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Unknown Upskill Desk key. Copy the MCP link again from the Connect page.' }, id: null });
+  const serve = async (manager, req, res) => {
     const server = buildServer(manager, baseOf(req));
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => { transport.close(); server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
   };
+  // 1. Private-link style: /mcp/<key>
+  const handler = async (req, res) => {
+    const manager = await one('select id, company from managers where api_key=$1', [req.params.key]);
+    if (!manager) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'Unknown Upskill Desk key. Copy the MCP link again from the Connect page.' }, id: null });
+    await serve(manager, req, res);
+  };
+  // 2. Sign-in style: /mcp with a token from the Upskill Desk sign-in window
+  const signedIn = async (req, res) => {
+    const manager = await one('select id, company from managers where id=$1', [req.auth.extra.managerId]);
+    if (!manager) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'This account no longer exists.' }, id: null });
+    await serve(manager, req, res);
+  };
   const notAllowed = (req, res) => res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null });
+  app.post('/mcp', mcpBearer, express.json({ limit: '2mb' }), (req, res, next) => signedIn(req, res).catch(next));
+  app.get('/mcp', mcpBearer, notAllowed);
+  app.delete('/mcp', mcpBearer, notAllowed);
   app.post('/mcp/:key', express.json({ limit: '2mb' }), (req, res, next) => handler(req, res).catch(next));
   app.get('/mcp/:key', notAllowed);
   app.delete('/mcp/:key', notAllowed);

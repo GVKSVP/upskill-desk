@@ -7,6 +7,7 @@ import { seedDemo } from './seed.js';
 import { mountMcp } from './mcp.js';
 import { mountAuth, loadManager, DEMO, loginForm, signedInNote } from './auth.js';
 import { whoAmI, pruneSessions } from './sessions.js';
+import { mountOAuth } from './oauth.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { mountStaffAuth } from './staff-auth.js';
@@ -31,6 +32,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use((req, res, next) => loadManager(req, res, next).catch(next));
+mountOAuth(app); // Claude's "Sign in with Upskill Desk" window (OAuth)
 
 app.get('/', (req, res) => {
   const body = html`<section class="landing">

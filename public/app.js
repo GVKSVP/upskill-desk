@@ -51,6 +51,10 @@ const acts = {
     if (!confirm(`Remove ${b.dataset.name} from the team? Their private link stops working at once.`)) return;
     await api('DELETE', `/api/employees/${b.dataset.eid}`); b.closest('tr').remove(); toast('Removed');
   },
+  'disconnect-claude': async () => {
+    if (!confirm('Disconnect Claude? It will ask you to sign in again next time.')) return;
+    await api('POST', '/api/claude/disconnect'); location.reload();
+  },
   rotate: async () => {
     if (!confirm('Make a new MCP link? The old one stops working, so you will need to update it in Claude.')) return;
     await api('POST', '/api/key/rotate'); location.reload();

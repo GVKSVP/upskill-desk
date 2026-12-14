@@ -51,6 +51,17 @@ const SCHEMA = [
   `create table if not exists staff_sessions(
     token text primary key, employee_id int not null references employees(id) on delete cascade,
     created_at timestamptz default now())`,
+  // Claude's sign-in (OAuth): registered apps, one-time codes, and tokens (stored only as hashes)
+  `create table if not exists oauth_clients(
+    client_id text primary key, info jsonb not null, created_at timestamptz default now())`,
+  `create table if not exists oauth_codes(
+    code_hash text primary key, client_id text not null, manager_id int not null references managers(id) on delete cascade,
+    code_challenge text not null, redirect_uri text not null, resource text, scopes text not null default '',
+    expires_at timestamptz not null, used boolean not null default false)`,
+  `create table if not exists oauth_tokens(
+    token_hash text primary key, kind text not null, client_id text not null,
+    manager_id int not null references managers(id) on delete cascade, scopes text not null default '', resource text,
+    expires_at timestamptz not null, created_at timestamptz default now())`,
   `create index if not exists idx_assign_emp on assignments(employee_id)`,
   `create index if not exists idx_attempt_assign on attempts(assignment_id)`,
   `create index if not exists idx_q_quiz on questions(quiz_id)`,

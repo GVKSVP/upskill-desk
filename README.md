@@ -13,19 +13,25 @@ All the thinking and writing happens in the customer's own Claude, through MCP.
 |---|---|
 | App | https://upskill-desk.onrender.com |
 | Test login | `demo@upskilldesk.app` / `demo1234` (or click **Use the test account**) |
-| MCP link (test account) | `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2` |
+| MCP server (sign in) | `https://upskill-desk.onrender.com/mcp`: Claude opens a sign-in window; use the test login |
+| MCP link (no sign-in) | `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2` (test account) |
 
 The app runs on a free plan, so the very first visit after a quiet spell can take up to a minute.
 The test account starts empty: everything in it was created through Claude.
 
 ## Connect it to Claude (3 steps)
 
-1. Copy the MCP link above. For your own account, log in, open **Connect Claude** and copy the link shown there.
-2. In Claude, go to **Settings → Connectors → Add custom connector**. Name it
-   **Upskill Desk**, paste the link as the URL, and click **Add**.
+1. In Claude, go to **Settings → Connectors → Add custom connector**. Name it **Upskill Desk** and paste
+   `https://upskill-desk.onrender.com/mcp` as the URL. Click **Add**, then **Connect**.
+2. An Upskill Desk sign-in window opens. Sign in with the test login (or your own manager account) and click
+   **Allow**. Claude now works in that workspace only. (Prefer no sign-in? Use the MCP link from the table instead.)
 3. In a new chat, turn on Upskill Desk in the tools menu and ask, for example:
    *"Make an 8-question quiz from this leave policy, assign it to everyone, due next Friday, and publish it."*
    Then open the app: the quiz is there, ready to edit.
+
+Sign-in follows the MCP authorization standard (OAuth 2.1 with PKCE and dynamic client registration).
+Tokens are stored only as hashes, expire after an hour and are refreshed automatically; a manager can
+disconnect Claude from the **Connect Claude** page.
 
 ## What it does
 
@@ -43,7 +49,7 @@ The test account starts empty: everything in it was created through Claude.
 `add_employees`, `remove_employee`, `list_team`, `assign_quiz`, `get_results`, `get_question_stats`,
 `get_overdue`, `get_overview`.
 
-Endpoint: `POST /mcp/<manager key>` (stateless Streamable HTTP). Each manager's key only reaches their own data.
+Endpoints (stateless Streamable HTTP): `POST /mcp` with a sign-in token, or `POST /mcp/<manager key>`. Either way, a manager only reaches their own data.
 
 ## Run it locally
 

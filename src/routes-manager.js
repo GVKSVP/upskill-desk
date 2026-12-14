@@ -3,6 +3,7 @@ import { requireManager, isDemo } from './auth.js';
 import { html, page, pill, fmtDate, STATUS } from './html.js';
 import { query } from './db.js';
 import { mailEnabled } from './mailer.js';
+import { claudeSignIns, disconnectClaude } from './oauth.js';
 import * as S from './services.js';
 
 const emailNote = (p) => {
@@ -240,21 +241,29 @@ export function mountManager(app) {
   /* ---------- connect Claude ---------- */
   r.get('/app/connect', async (req, res) => {
     const url = `${baseOf(req)}/mcp/${req.manager.api_key}`;
+    const signInUrl = `${baseOf(req)}/mcp`;
+    const connected = await claudeSignIns(req.manager.id);
+    const demo = isDemo(req.manager);
     const body = html`<div class="page-head">
       ${req.query.welcome ? html`<p class="note">Your workspace is ready. Connect Claude to create your first quiz.</p>` : ''}
       <h1>Connect Claude</h1>
       <p class="lede">Claude writes your quizzes, reminders and fixes. Upskill Desk stores them, sends them to your team and keeps score. Your Claude plan does the AI work; Upskill Desk has no AI inside.</p></div>
     <div class="grid2 wide-left">
       <section class="card">
-        <h2>Your MCP link</h2>
-        <div class="keybox"><code id="mcp-url">${url}</code><button class="btn primary" data-copy="${url}">Copy</button></div>
-        <p class="sub">Keep it private: anyone with this link can manage your quizzes. ${isDemo(req.manager) ? 'The test account’s link can’t be changed, so it keeps working for everyone trying it.' : html`<button class="link" data-act="rotate">Make a new link</button> (the old one stops working).`}</p>
-        <h3>Add it to Claude in 3 steps</h3>
+        <h2>Connect with sign-in <span class="pill live">Recommended</span></h2>
+        <div class="keybox"><code id="mcp-signin">${signInUrl}</code><button class="btn primary" data-copy="${signInUrl}">Copy</button></div>
         <ol class="steps">
           <li>In Claude, open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
-          <li>Name it <b>Upskill Desk</b>, paste the link above as the URL, and click <b>Add</b>.</li>
-          <li>In a new chat, open the tools menu, make sure <b>Upskill Desk</b> is on, and ask for a quiz.</li>
+          <li>Name it <b>Upskill Desk</b>, paste the address above as the URL, and click <b>Add</b>, then <b>Connect</b>.</li>
+          <li>An Upskill Desk window opens: sign in with <b>your</b> email and password and click <b>Allow</b>. Claude now works in your workspace only.</li>
+          <li>In a new chat, make sure <b>Upskill Desk</b> is on in the tools menu, and ask for a quiz.</li>
         </ol>
+        <p class="sub">${connected ? `Claude is connected by sign-in (${connected} connection${connected === 1 ? '' : 's'}).` : 'No Claude sign-ins yet.'}
+          ${connected && !demo ? html`<button class="link" data-act="disconnect-claude">Disconnect Claude</button> (Claude will ask you to sign in again).` : ''}</p>
+        <details class="other-way"><summary>Other way: a private link (no sign-in window)</summary>
+          <div class="keybox"><code id="mcp-url">${url}</code><button class="btn" data-copy="${url}">Copy</button></div>
+          <p class="sub">Paste this as the connector URL instead. Keep it private: anyone with this link can manage your quizzes. ${demo ? 'The test account’s link can’t be changed, so it keeps working for everyone trying it.' : html`<button class="link" data-act="rotate">Make a new link</button> (the old one stops working).`}</p>
+        </details>
       </section>
       <section class="card">
         <h2>Things to ask</h2>
@@ -289,6 +298,10 @@ export function mountManager(app) {
   r.patch('/api/employees/:id', api((req, mid) => S.updateEmployee(mid, req.params.id, req.body)));
   r.delete('/api/employees/:id', api((req, mid) => S.removeEmployee(mid, req.params.id)));
   r.post('/api/flags/:id/resolve', api((req, mid) => S.resolveFlag(mid, req.params.id)));
+  r.post('/api/claude/disconnect', api(async (req, mid) => {
+    if (isDemo(req.manager)) throw new S.UserError('The test account stays connected for everyone trying it.', 403);
+    await disconnectClaude(mid);
+  }));
   r.post('/api/key/rotate', api(async (req, mid) => {
     if (isDemo(req.manager)) throw new S.UserError('The test account’s link can’t be changed, so it keeps working for everyone trying it.', 403);
     await query('update managers set api_key=$2 where id=$1', [mid, S.tok(24)]); }));
