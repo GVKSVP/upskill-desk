@@ -26,6 +26,8 @@ Lines in *italics* are what to show on screen. Fill in every `[blank]` with your
 >
 > Upskill Desk fixes that. A manager gives Claude any training material, a policy, a handbook, or even just a topic, and Claude writes a quiz with a short lesson. Upskill Desk sends each staff member their own private link, grades them, issues a certificate, and shows the manager who's done, who's behind and who's overdue.
 >
+> It works like a real exam: staff only see their score and the right answers after the deadline, so nobody can pass answers around, but the manager sees every result the moment it's submitted. Staff can log in with their own password, and the app can email their link and a reminder 12 hours before the deadline.
+>
 > **Why not just Claude?** Claude can write a great quiz, but it can't send it to 50 people, collect their answers after the chat ends, grade them, chase the ones who are late, or hand an auditor a report. That's the part Upskill Desk does.
 >
 > And because Claude does all the writing on the customer's own plan, Upskill Desk has **no AI inside** and pays nothing for AI. That's why it can be cheap.
@@ -34,16 +36,18 @@ Lines in *italics* are what to show on screen. Fill in every `[blank]` with your
 
 ## 4. Demo (2:15–4:00)
 
-Prepare before recording: the test account open in one tab, Claude with the Upskill Desk connector on in another, and a short policy text ready to paste (about 10 lines).
+Prepare before recording: your manager account open in one tab, Claude in another, and a short policy text ready to paste (about 10 lines). Remove any old Upskill Desk connector in Claude first, so you can show the sign-in.
+
+0. **Connect (0:15).** In Claude: **Settings → Connectors → Add custom connector**, URL `https://upskill-desk.onrender.com/mcp`, then **Connect**. The Upskill Desk window opens; sign in and click **Allow**. Say: *"Each company signs in with its own account, so Claude only ever touches their workspace."*
 
 1. **Claude (0:30).** Paste the policy and type:
    *"Make a 6-question quiz from this policy with a short read-first summary, pass mark 80%. Add Priya Sharma, priya@example.com, Sales, and Rahul Mehta, rahul@example.com, Warehouse. Assign it to everyone due next Friday and publish it."*
    Say: *"Claude is reading the policy and writing the quiz. My app has no AI; it's receiving the result through MCP."*
 2. **The app (0:20).** Refresh the dashboard. The quiz is there, live and assigned to 2 people.
 3. **Edit (0:20).** Open the quiz, change one question's wording and the right answer, and click **Save**. Say: *"The manager is always in control."*
-4. **Staff view (0:25).** On the People tab, click **Copy link** for Priya and open it in a private window. Read the summary, answer, and submit. Show the score, the explanations and the certificate. Flag one question as confusing.
+4. **Staff view (0:25).** On the People tab, click **Copy link** for Priya and open it in a private window. Read the summary, answer, and submit. She sees **"Submitted"**, but no score yet. Say: *"Like a real exam, staff see their answers after the deadline."* Then switch back to the manager tab and refresh People: Priya's score is already there.
 5. **Access check (0:05).** Change one letter in the link: *"Ask your manager for access."* Only added staff can take it.
-6. **Back to Claude (0:15).** Type: *"Which questions are people getting wrong, and were any flagged? Rewrite the confusing one."* Show Claude reading the stats and fixing the question.
+6. **Back to Claude (0:15).** Type: *"How is the team doing? Which question did people get wrong, and who hasn't started? Rewrite that question to be clearer."* Show Claude reading the results and fixing the question.
 
 ## 5. The money (4:00–4:45)
 
@@ -63,7 +67,8 @@ Say these as goals, not as facts.
 - [x] App is deployed: https://upskill-desk.onrender.com
 - [ ] UptimeRobot monitor is green, or open the app yourself 2 minutes before recording, so Claude doesn't wait for a cold start
 - [x] The Claude connector uses the **Render** MCP link
-- [ ] The test account is empty, or holds only what you're about to create
+- [x] The test account is empty (cleaned 14 Dec)
+- [ ] Your own manager account is created with **Start free**, and that is the account you sign in with in Claude
 - [ ] One rehearsal of the demo, start to finish
 
 ## What to submit
