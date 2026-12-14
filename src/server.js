@@ -8,7 +8,7 @@ import { mountMcp } from './mcp.js';
 import { mountAuth, loadManager, DEMO, loginForm, signedInNote } from './auth.js';
 import { whoAmI, pruneSessions } from './sessions.js';
 import { mountOAuth, PUBLIC_BASE } from './oauth.js';
-import { startKeepAwake } from './keepawake.js';
+import { startKeepAwake, noteVisit } from './keepawake.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { mountStaffAuth } from './staff-auth.js';
@@ -23,6 +23,7 @@ app.disable('x-powered-by');
 // Remember the public address for links in emails (PUBLIC_URL, when set, always wins).
 app.use((req, res, next) => { if (!/^(localhost|127\.|\[::1\])/.test(req.hostname || '')) setBase(baseOf(req)); next(); });
 
+app.use(noteVisit); // real visits keep the app awake for a while (see keepawake.js)
 app.get('/health', (req, res) => res.json({ ok: true }));
 // Page links add ?v=<deploy stamp> to these files, so browsers can keep them for a year.
 app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '365d', immutable: true }));

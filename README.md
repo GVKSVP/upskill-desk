@@ -71,7 +71,7 @@ With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 | `PUBLIC_URL` | The app's public address, used in links and emails (e.g. `https://upskill-desk.onrender.com`) |
 | `BREVO_API_KEY` | Optional: turns on staff emails (a free Brevo account allows 300 a day) |
 | `MAIL_FROM` | With `BREVO_API_KEY`: the sender address you verified in Brevo |
-| `KEEP_AWAKE` | Optional: on Render the app visits its own `/health` every 10 minutes so the free plan never puts it to sleep; set `off` to stop that |
+| `KEEP_AWAKE` | Optional: on Render, while people are using the app it visits its own `/health` every 10 minutes so the free plan doesn't put it to sleep; after 1 hour with no visits it stops and the app can sleep. Set `off` to stop this, or `KEEP_AWAKE_MINUTES` to change the hour |
 | `APP_TZ` | Optional: time zone for due dates, default `Asia/Kolkata` |
 | `SEED_DEMO` | Optional: `off` to skip creating the test account |
 
