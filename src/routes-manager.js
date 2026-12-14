@@ -294,6 +294,7 @@ export function mountManager(app) {
       console.error(e); res.status(500).json({ error: 'Something went wrong' });
     }
   };
+  r.get('/api/changes', api((req, mid) => S.changeStamp(mid).then((stamp) => ({ stamp }))));
   r.post('/api/quizzes', api((req, mid) => S.createQuiz(mid, { title: 'Untitled quiz', questions: [] })));
   r.put('/api/quizzes/:id', api((req, mid) => S.updateQuiz(mid, req.params.id, req.body)));
   r.post('/api/quizzes/:id/status', api((req, mid) => S.setStatus(mid, req.params.id, !!req.body.live)));

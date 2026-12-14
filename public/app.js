@@ -15,6 +15,7 @@ async function api(method, url, body) {
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  if (method !== 'GET' && typeof live !== 'undefined') live.rebase(); // your own change: don't treat it as news
   return data;
 }
 const run = (fn) => (...a) => Promise.resolve(fn(...a)).catch((e) => toast(e.message, true));
@@ -148,6 +149,35 @@ if (paste) {
     setTimeout(() => location.reload(), 900);
   }));
 }
+
+/* ---------- live updates: when staff submit (or Claude changes something), open pages refresh ---------- */
+var live = (() => {
+  let stamp = null, touched = false, timer = null;
+  const get = () => fetch('/api/changes', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => d && d.stamp).catch(() => null);
+  const onEditor = () => !!document.getElementById('editor');
+  document.addEventListener('input', (e) => { if (e.target.closest('main')) touched = true; }, true);
+  function banner() {
+    if (document.getElementById('live-note')) return;
+    const n = document.createElement('div'); n.id = 'live-note'; n.setAttribute('role', 'status');
+    n.innerHTML = 'New results or changes are in. <button type="button" class="btn small primary">Refresh</button>';
+    n.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(n);
+  }
+  async function check() {
+    if (document.hidden) return;
+    const s = await get(); if (!s) return;
+    if (stamp === null || s === stamp) { stamp = s; return; }
+    stamp = s;
+    const a = document.activeElement;
+    const busy = touched || onEditor() || (a && a.closest('main') && a.matches('input, textarea, select'));
+    if (busy) banner(); else location.reload();
+  }
+  if (document.querySelector('header.top nav')) { // manager pages only
+    check(); timer = setInterval(check, 8000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  }
+  return { rebase: () => { if (timer) get().then((s) => { if (s) stamp = s; }); } };
+})();
 
 /* ---------- quiz editor ---------- */
 const ed = $('#editor');

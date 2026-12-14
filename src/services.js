@@ -354,6 +354,21 @@ export async function listQuizzes(mid) {
   return quizzes.map((z) => ({ ...z, ...tally(rows.filter((r) => r.quiz_id === z.id)), open_flags: flags.filter((f) => f.quiz_id === z.id).length }));
 }
 
+// A short fingerprint of everything the manager pages show. It changes when staff start or submit a
+// quiz, flag a question, or when Claude or another tab edits quizzes, staff or assignments, so open
+// manager pages can tell they're out of date.
+export async function changeStamp(mid) {
+  const r = await one(`select
+      (select count(*) || '.' || coalesce(max(extract(epoch from coalesce(t.submitted_at, t.started_at)))::text, '')
+         from attempts t join assignments a on a.id=t.assignment_id join quizzes z on z.id=a.quiz_id where z.manager_id=$1) as att,
+      (select count(*) || '.' || coalesce(max(extract(epoch from updated_at))::text, '') || '.' || string_agg(status, '' order by id) from quizzes where manager_id=$1) as qz,
+      (select count(*) || '.' || coalesce(sum(id), 0) || '.' || count(*) filter (where password_hash is not null) from employees where manager_id=$1 and active) as emp,
+      (select count(*) || '.' || coalesce(sum(a.id), 0) || '.' || coalesce(string_agg(coalesce(a.due_date, '-'), ',' order by a.id), '')
+         from assignments a join quizzes z on z.id=a.quiz_id where z.manager_id=$1) as asg,
+      (select count(*) filter (where not f.resolved) || '.' || count(*) from flags f join questions q on q.id=f.question_id join quizzes z on z.id=q.quiz_id where z.manager_id=$1) as fl`, [mid]);
+  return crypto.createHash('sha1').update(Object.values(r).join('|')).digest('base64url').slice(0, 16);
+}
+
 export async function overview(mid) {
   const quizzes = await listQuizzes(mid);
   const rows = (await assignmentRows(mid)).filter((r) => r.quiz_status === 'live');

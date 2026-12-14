@@ -41,7 +41,7 @@ disconnect Claude from the **Connect Claude** page.
 | Team | Only the manager adds staff (one at a time, a pasted list, an uploaded Excel `.xlsx` or `.csv` file with Name, Email and Department columns, or through Claude); departments; removing someone turns their links off |
 | Staff | One login page for everyone: staff use their work email + a password they create from the private link the manager sends (or just the link); "My trainings" page; due dates that close the quiz; score, right answers and explanations shown after the due date ends (the manager sees results at once; can be switched off per quiz); flag a confusing question; certificate |
 | Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
-| Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export |
+| Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export; open pages update by themselves within seconds when staff submit |
 | Look | Light and dark mode on every page: follows the device setting, with a toggle in the top bar that each browser remembers |
 
 ## MCP tools
@@ -71,6 +71,7 @@ With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 | `PUBLIC_URL` | The app's public address, used in links and emails (e.g. `https://upskill-desk.onrender.com`) |
 | `BREVO_API_KEY` | Optional: turns on staff emails (a free Brevo account allows 300 a day) |
 | `MAIL_FROM` | With `BREVO_API_KEY`: the sender address you verified in Brevo |
+| `KEEP_AWAKE` | Optional: on Render the app visits its own `/health` every 10 minutes so the free plan never puts it to sleep; set `off` to stop that |
 | `APP_TZ` | Optional: time zone for due dates, default `Asia/Kolkata` |
 | `SEED_DEMO` | Optional: `off` to skip creating the test account |
 

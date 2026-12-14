@@ -7,7 +7,8 @@ import { seedDemo } from './seed.js';
 import { mountMcp } from './mcp.js';
 import { mountAuth, loadManager, DEMO, loginForm, signedInNote } from './auth.js';
 import { whoAmI, pruneSessions } from './sessions.js';
-import { mountOAuth } from './oauth.js';
+import { mountOAuth, PUBLIC_BASE } from './oauth.js';
+import { startKeepAwake } from './keepawake.js';
 import { mountManager, baseOf } from './routes-manager.js';
 import { mountStaff } from './routes-staff.js';
 import { mountStaffAuth } from './staff-auth.js';
@@ -23,7 +24,8 @@ app.disable('x-powered-by');
 app.use((req, res, next) => { if (!/^(localhost|127\.|\[::1\])/.test(req.hostname || '')) setBase(baseOf(req)); next(); });
 
 app.get('/health', (req, res) => res.json({ ok: true }));
-app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '1h' }));
+// Page links add ?v=<deploy stamp> to these files, so browsers can keep them for a year.
+app.use('/static', express.static(path.join(root, '..', 'public'), { maxAge: '365d', immutable: true }));
 // Pages depend on who is signed in, so browsers must never reuse an old copy.
 app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 mountMcp(app, baseOf); // has its own JSON parser and key check
@@ -122,5 +124,6 @@ const port = Number(process.env.PORT) || 3000;
 await initDb();
 await seedDemo();
 startReminders();
+startKeepAwake(PUBLIC_BASE);
 setInterval(() => pruneSessions().catch(() => {}), 6 * 3600e3).unref();
 app.listen(port, () => console.log(`Upskill Desk running on http://localhost:${port}`));
