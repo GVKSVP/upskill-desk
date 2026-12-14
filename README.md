@@ -12,7 +12,7 @@ All the thinking and writing happens in the customer's own Claude, through MCP.
 | | |
 |---|---|
 | App | https://upskill-desk.onrender.com |
-| Test login | `demo@upskilldesk.app` / `demo1234` (or click **Use the test account**) |
+| Test login | `demo@upskilldesk.app` / `demo1234` (type it into the Log in box on the home page) |
 | MCP server (sign in) | `https://upskill-desk.onrender.com/mcp`: Claude opens a sign-in window; use the test login |
 | MCP link (no sign-in) | `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2` (test account) |
 

@@ -56,7 +56,7 @@ function authPage(kind, { error, values = {}, next = '', who = null } = {}) {
     <button class="btn primary">Create workspace</button>
   </form>
   <p class="muted small">Staff don’t sign up here: your manager adds you and sends you a link.</p>` : loginForm({ email: values.email, next })}
-  <form method="post" action="/demo" class="demo-form"><button class="btn">Use the test account</button></form>
+  <p class="muted small test-login">Test account: <b>${DEMO.email}</b> / <b>${DEMO.password}</b></p>
   <p class="muted small">${signup ? html`Already have an account? <a href="/login">Log in</a>` : html`New manager? <a href="/signup">Create a free workspace</a>`}</p>
 </section>`;
   return plain({ title: signup ? 'Start free' : 'Log in', body }).s;
@@ -99,13 +99,6 @@ export function mountAuth(app) {
     const m = await createManager({ ...v, password });
     await signInManager(req, res, m.id);
     res.redirect('/app/connect?welcome=1');
-  });
-
-  app.post('/demo', async (req, res) => {
-    const m = await one('select id from managers where email=$1', [DEMO.email]);
-    if (!m) return res.redirect('/login');
-    await signInManager(req, res, m.id);
-    res.redirect('/app');
   });
 
   app.post('/logout', async (req, res) => {

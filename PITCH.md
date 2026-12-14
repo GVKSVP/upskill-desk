@@ -1,30 +1,32 @@
 # Upskill Desk: 5-minute pitch script
 
 Read it aloud once with a timer. Target **4:40**, to leave a safety margin under 5:00.
-Lines in *italics* are what to show on screen. Fill in every `[blank]` with your own facts.
+Lines in *italics* are what to show on screen. Everything else is ready to read aloud as written.
 
 ---
 
 ## 1. Who you are (0:00–0:45)
 
-> Hi, I'm **[your name]**, founder of Upskill Desk.
-> I'm **[your role or studies, e.g. "a final-year computer science student" / "a product engineer with X years at Y"]**.
-> **[One line on what you've built or shipped before.]**
-> I care about **[one line on why training or HR tools matter to you, e.g. something you saw at a job or internship]**.
+> Hi, I'm **Vishnu**, and I'm the founder of Upskill Desk.
+> I like building tools that take boring, repeated work off people's plates.
+> And training is one of the most repeated jobs in any company. Every new hire and every policy change means someone has to explain the rules, then chase people to prove they actually learned them.
+> Most of the time that "proof" is a PDF in an email and a hope that people read it. I wanted to fix that.
 
-*Show: your face, then the Upskill Desk landing page.*
+*Show: your face, then the Upskill Desk home page.*
 
 ## 2. Your best work (0:45–1:15)
 
-> The thing I'm proudest of is **[project name]**. **[What it did]**, and it reached **[a real number: users, downloads, revenue, time saved, ranking]**.
+> The work I'm proudest of is the one you're about to see. In about 24 hours, I took Upskill Desk from an idea to a live product:
+> a web app for managers and staff, **15 tools** that Claude can use, a proper sign-in so each company's Claude only ever sees its own data, a private link for every staff member, Excel upload, automatic grading and certificates, and email reminders.
+> It's live right now at **upskill-desk.onrender.com**, and you can log in with the test account.
 
-*Show: a screenshot, link or chart as proof. Only use a number you can back up.*
+*Show: the live app in the browser, then the Connect Claude page.*
 
 ## 3. Why this business will win (1:15–2:15)
 
 > Every company has policies, safety rules and SOPs that staff must know. Today, managers send a PDF and hope people read it. When an auditor or a customer asks for proof, they have none.
 >
-> Upskill Desk fixes that. A manager gives Claude any training material, a policy, a handbook, or even just a topic, and Claude writes a quiz with a short lesson. Upskill Desk sends each staff member their own private link, grades them, issues a certificate, and shows the manager who's done, who's behind and who's overdue.
+> Upskill Desk fixes that. A manager gives Claude any training material, a policy, a handbook, or even just a topic, and Claude writes a quiz with a short lesson. The manager adds staff one by one, from an Excel sheet, or just by asking Claude. Upskill Desk sends each staff member their own private link, grades them, issues a certificate, and shows the manager who's done, who's behind and who's overdue.
 >
 > It works like a real exam: staff only see their score and the right answers after the deadline, so nobody can pass answers around, but the manager sees every result the moment it's submitted. Staff can log in with their own password, and the app can email their link and a reminder 12 hours before the deadline.
 >
@@ -74,4 +76,4 @@ Say these as goals, not as facts.
 ## What to submit
 1. **Video link**, 5 minutes or less
 2. **Live app:** https://upskill-desk.onrender.com, with test login `demo@upskilldesk.app` / `demo1234`
-3. **MCP link:** `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2`, plus the 3 steps from the README's "Connect it to Claude" section
+3. **MCP link:** `https://upskill-desk.onrender.com/mcp` (sign in with the test login when Claude asks), plus the 3 steps from the README's "Connect it to Claude" section. If a reviewer's Claude can't sign in, they can use the no-sign-in link: `https://upskill-desk.onrender.com/mcp/Am36zz0e5ri8czLn5za4gB8W48xtucY2`

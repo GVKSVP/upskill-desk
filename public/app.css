@@ -187,7 +187,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .auth{max-width:420px;margin:30px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--sh)}
 .auth h1{font-size:28px}
 .auth .lede{font-size:15px;margin-bottom:20px}
-.demo-form{margin-top:12px}.demo-form .btn{width:100%}
+.test-login{margin-top:12px}
 .auth .stack-form .btn{width:100%}
 .landing{padding:clamp(20px,6vw,70px) 0;display:grid;gap:22px;max-width:780px}
 .landing h1{font-size:clamp(32px,5.5vw,50px);line-height:1.05}

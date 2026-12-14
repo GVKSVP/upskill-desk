@@ -40,9 +40,8 @@ app.get('/', (req, res) => {
       <div class="hero">
         <h1>Turn any training material into a staff quiz, with the Claude you already pay for</h1>
         <p class="lede">Give Claude a policy, handbook, SOP or just a topic. It writes the quiz. Upskill Desk sends each person a private link, grades them, issues certificates and shows you who is behind.</p>
-        <div class="row gap"><a class="btn primary big" href="/signup">Start free</a>
-          <form method="post" action="/demo"><button class="btn big">Use the test account</button></form></div>
-        <p class="sub">Test account: ${DEMO.email} / ${DEMO.password}</p>
+        <div class="row gap"><a class="btn primary big" href="/signup">Start free</a></div>
+        <p class="sub">Test account: log in with <b>${DEMO.email}</b> / <b>${DEMO.password}</b></p>
       </div>
       <section class="auth home-login" aria-labelledby="login-h">
         <h2 id="login-h">Log in</h2>
