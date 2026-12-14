@@ -42,6 +42,7 @@ disconnect Claude from the **Connect Claude** page.
 | Staff | One login page for everyone: staff use their work email + a password they create from the private link the manager sends (or just the link); "My trainings" page; due dates that close the quiz; score, right answers and explanations shown after the due date ends (the manager sees results at once; can be switched off per quiz); flag a confusing question; certificate |
 | Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
 | Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export |
+| Look | Light and dark mode on every page: follows the device setting, with a toggle in the top bar that each browser remembers |
 
 ## MCP tools
 
