@@ -5,7 +5,7 @@ import { one } from './db.js';
 import { tok } from './services.js';
 import { html, plain } from './html.js';
 import { staffLogin } from './staff-auth.js';
-import { loadSessions, signInManager, signOut, whoAmI, tooManyTries, noteFailure, clearFailures } from './sessions.js';
+import { loadSessions, passwordMatches, signInManager, signOut, whoAmI, tooManyTries, noteFailure, clearFailures } from './sessions.js';
 
 export const DEMO = { email: 'demo@upskilldesk.app', password: 'demo1234' };
 export const isDemo = (manager) => manager?.email === DEMO.email;
@@ -74,7 +74,7 @@ export function mountAuth(app) {
     if (tooManyTries(req, email))
       return res.status(429).send(authPage('login', { error: 'Too many wrong tries. Wait 15 minutes, then try again.', values: { email }, next, who: whoAmI(req) }));
     const m = email ? await one('select * from managers where email=$1', [email]) : null;
-    if (m && (await bcrypt.compare(password, m.password_hash))) {
+    if (m && (await passwordMatches(password, m.password_hash))) {
       clearFailures(req, email);
       await signInManager(req, res, m.id);
       return res.redirect(next && !next.startsWith('/t/') ? next : '/app');

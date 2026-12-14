@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import { all, query } from './db.js';
 import { staffByToken } from './services.js';
 import { html, plain } from './html.js';
-import { signInStaff } from './sessions.js';
+import { signInStaff, passwordMatches } from './sessions.js';
 
 // The signed-in staff member, or null (set by loadSessions on every request).
 export const staffFromCookie = async (req) => req.staffUser || null;
@@ -17,7 +17,7 @@ export async function staffLogin(req, res, rawEmail, password) {
   // The same email can be staff at more than one company: try each.
   const rows = await all('select id, token, password_hash from employees where email=$1 and active and password_hash is not null order by id desc', [email]);
   for (const r of rows) {
-    if (await bcrypt.compare(String(password), r.password_hash)) {
+    if (await passwordMatches(password, r.password_hash)) {
       await signInStaff(req, res, r.id);
       return r.token;
     }

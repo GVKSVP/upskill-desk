@@ -1,7 +1,16 @@
 // Sign-in sessions for managers and staff, kept in one place so a browser is only ever
 // signed in as ONE person: signing in as anyone first signs the browser out of everything.
+import bcrypt from 'bcryptjs';
 import { one, query } from './db.js';
 import { tok } from './services.js';
+
+// Passwords copied from a page often pick up a space at the start or end; accept those too.
+export async function passwordMatches(password, hash) {
+  if (!hash) return false;
+  const p = String(password ?? '');
+  if (await bcrypt.compare(p, hash)) return true;
+  return p.trim() !== p && p.trim() !== '' && bcrypt.compare(p.trim(), hash);
+}
 
 export const MGR_COOKIE = 'ud_sid';
 export const STAFF_COOKIE = 'ud_staff';

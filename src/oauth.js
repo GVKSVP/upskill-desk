@@ -12,7 +12,7 @@ import { InvalidGrantError, InvalidTokenError } from '@modelcontextprotocol/sdk/
 import { one, query, json } from './db.js';
 import { tok } from './services.js';
 import { html, plain } from './html.js';
-import { signInManager, tooManyTries, noteFailure, clearFailures } from './sessions.js';
+import { signInManager, passwordMatches, tooManyTries, noteFailure, clearFailures } from './sessions.js';
 
 export const PUBLIC_BASE = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
 const ISSUER = new URL(PUBLIC_BASE + '/');
@@ -179,7 +179,7 @@ export function mountOAuth(app) {
     if (email || req.body.password) {
       if (tooManyTries(req, email)) return res.status(429).send(signInPage(id, req, { error: 'Too many wrong tries. Wait 15 minutes, then try again.', email }));
       const m = email ? await one('select id, password_hash from managers where email=$1', [email]) : null;
-      if (!m || !(await bcrypt.compare(String(req.body.password || ''), m.password_hash))) {
+      if (!m || !(await passwordMatches(req.body.password, m.password_hash))) {
         noteFailure(req, email);
         return res.status(401).send(signInPage(id, req, { error: 'That email and password don’t match a manager account.', email }));
       }
