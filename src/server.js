@@ -54,7 +54,51 @@ app.get('/', (req, res) => {
       <li><b>Check it in Upskill Desk</b><span>Edit any question, set the pass mark, publish.</span></li>
       <li><b>Staff take it</b><span>They log in or open their link, take the quiz and get a certificate.</span></li>
     </ol>
-  </section>`;
+  </section>
+  <section class="mk" aria-labelledby="why-h">
+    <h2 id="why-h">The problem</h2>
+    <p class="lede">Every company has policies, safety rules and SOPs that staff must know. Most of them send a PDF and hope people read it. When an auditor, a client or a new law asks for proof that staff were trained, there is none.</p>
+  </section>
+  <section class="mk" aria-labelledby="feat-h">
+    <h2 id="feat-h">What Upskill Desk does</h2>
+    <ul class="feats">
+      <li><b>Claude writes the quiz</b><span>Paste a policy, handbook or SOP, or just name a topic. Claude writes a short lesson and the questions, with explanations.</span></li>
+      <li><b>You stay in control</b><span>Edit any question or answer, set the pass mark, tries allowed, time limit and due date before anything goes live.</span></li>
+      <li><b>A private link for each person</b><span>Only staff you added can take a quiz. Add them one by one, from an Excel or CSV file, or by asking Claude.</span></li>
+      <li><b>Works like a real exam</b><span>Staff see their score and the right answers after the due date, so answers can’t be passed around. You see every result straight away.</span></li>
+      <li><b>Reminders, so you don’t chase</b><span>Turn on email and each person gets their link, plus a reminder 12 hours before the due date if they haven’t passed.</span></li>
+      <li><b>Proof for audits</b><span>Certificates for everyone who passes, a compliance report by department, and a CSV export.</span></li>
+    </ul>
+  </section>
+  <section class="mk" aria-labelledby="who-h">
+    <h2 id="who-h">Made for small teams that must prove training</h2>
+    <ul class="tags"><li>Clinics and pharmacies</li><li>Logistics and warehouses</li><li>Restaurants and cafés</li><li>Retail stores</li><li>Offices: HR, POSH and IT policies</li><li>Schools and training centres</li></ul>
+  </section>
+  <section class="mk" aria-labelledby="price-h">
+    <h2 id="price-h">Simple pricing</h2>
+    <p class="lede">No AI bill from us: the writing happens in the Claude you already pay for, so Upskill Desk can stay cheap.</p>
+    <div class="plans">
+      <div class="plan"><h3>Free</h3><p class="price">$0</p><p class="muted">Up to 10 staff, every feature included.</p><a class="btn" href="/signup">Start free</a></div>
+      <div class="plan best"><h3>Team</h3><p class="price">$2 <small>per staff member / month</small></p><p class="muted">After your first 10 staff. A 50-person company pays $80 a month.</p><a class="btn primary" href="/signup">Start free</a></div>
+    </div>
+    <p class="small">Early access: every workspace is free while we are in early access. Paid plans start later, with notice.</p>
+  </section>
+  <section class="mk" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions</h2>
+    <div class="faq">
+      <details><summary>Do I need Claude?</summary><p>The manager uses Claude (any plan that supports connectors) to write quizzes and ask about results. Staff don’t need Claude or any account: they use their link or log in with a password.</p></details>
+      <details><summary>Does Upskill Desk use AI itself?</summary><p>No. There is no AI inside Upskill Desk and no AI keys. Claude does the writing on your own plan and sends the result to Upskill Desk through MCP, the standard way Claude connects to apps.</p></details>
+      <details><summary>Can Claude see other companies’ data?</summary><p>No. You connect Claude by signing in to your own workspace, and Claude can only reach that workspace. You can disconnect it at any time from the Connect Claude page.</p></details>
+      <details><summary>Is our data safe?</summary><p>Passwords are stored only as secure hashes, staff links are long random keys, and each staff member sees only their own trainings. Data is stored in Singapore.</p></details>
+      <details><summary>Can staff take quizzes on their phone?</summary><p>Yes. Every page works on phones, in light or dark mode.</p></details>
+      <details><summary>Can I fix a question after it goes live?</summary><p>Yes. Edit it in the app or ask Claude to rewrite it. The “Hardest questions” page shows which questions people got wrong most and which ones staff flagged as confusing.</p></details>
+    </div>
+  </section>
+  <section class="mk cta">
+    <h2>Turn your next policy into a quiz in 2 minutes</h2>
+    <div class="row gap"><a class="btn primary big" href="/signup">Start free</a><a class="btn big" href="/login">Log in</a></div>
+  </section>
+  <footer class="foot"><span>© 2026 Upskill Desk</span><span>No AI inside: your Claude does the writing</span><span>Hosted in Singapore</span></footer>`;
   res.send(plain({ title: 'Staff training quizzes, written by Claude', body, cls: 'home' }).s);
 });
 

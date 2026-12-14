@@ -69,9 +69,13 @@ const SCHEMA = [
 
 export async function initDb() {
   if (process.env.DATABASE_URL) {
+    // TLS with full certificate checks (Neon's certificates are publicly trusted). sslmode is
+    // dropped from the URL so this setting is the only one in charge. PGSSL=off is for local Postgres.
+    const url = new URL(process.env.DATABASE_URL);
+    url.searchParams.delete('sslmode');
     const pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.PGSSL === 'off' ? false : { rejectUnauthorized: false },
+      connectionString: url.toString(),
+      ssl: process.env.PGSSL === 'off' ? false : { rejectUnauthorized: true },
       max: 5,
     });
     run = (text, params) => pool.query(text, params);

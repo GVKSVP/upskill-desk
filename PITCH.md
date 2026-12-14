@@ -55,7 +55,7 @@ Prepare before recording: your manager account open in one tab, Claude in anothe
 
 > **Cost to run:** today it runs on free plans: Render for the app and Neon for the database. When real customers arrive, I move to a paid app plan and a paid database plan, roughly $25–30 a month in total, shared across every customer. That's well under $1 per customer, and zero AI cost, because the customer's own Claude does all the AI work.
 >
-> **Price:** free for up to 10 staff, so a small team can try it with no risk. After that, $2 per staff member per month. A 50-person company pays $100 a month, less than one hour of a trainer's time. Almost all of that is margin.
+> **Price:** free for up to 10 staff, so a small team can try it with no risk. After that, $2 per staff member per month. A 50-person company pays $80 a month, less than one hour of a trainer's time. Almost all of that is margin.
 >
 > **First 100 customers:** three things. One, direct outreach to HR and operations managers at small companies that must prove training: logistics, clinics, restaurants and retail. Two, free ready-made quiz templates for common policies like leave, POSH and fire safety, which bring managers in. Three, listing Upskill Desk wherever Claude connectors are shared, because every Claude user is a possible customer.
 >
