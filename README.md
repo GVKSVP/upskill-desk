@@ -1,5 +1,7 @@
 # Upskill Desk
 
+[![Tests](https://github.com/GVKSVP/upskill-desk/actions/workflows/test.yml/badge.svg)](https://github.com/GVKSVP/upskill-desk/actions/workflows/test.yml)
+
 Turn any training material into a staff quiz with the Claude you already pay for.
 Claude writes the quiz. Upskill Desk sends each staff member a private link, grades them,
 issues certificates and shows the manager who is behind.
@@ -61,6 +63,17 @@ npm start          # http://localhost:3000
 
 With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 
+## Tests
+
+```bash
+npm test
+```
+
+22 tests run with Node's built-in test runner, each file against its own throwaway embedded Postgres,
+so they never touch a real database. They cover grading and re-grading, results held until the due date,
+the dashboard counts, staff import from CSV, one manager being unable to reach another's data, and the
+live server's login, staff links and OAuth-protected MCP endpoint. GitHub Actions runs them on every push.
+
 ## Deploy
 
 | Setting | Value |
@@ -82,3 +95,31 @@ The live app runs on a Render free web service with Neon Postgres, both in Singa
 ## Stack
 
 Node.js, Express, the official MCP TypeScript SDK, Postgres. Pages are rendered on the server with a little plain JavaScript; there is no build step.
+
+## How it's built
+
+All business rules live in one service layer (`src/services.js`). The MCP tools (`src/mcp.js`) and the
+web app (`src/routes-*.js`) both call it, so a quiz edited by Claude and one edited by a person follow
+exactly the same validation. For example, changing an answer key re-grades past submissions either way.
+
+| Part | Where |
+|---|---|
+| MCP server, 15 tools | `src/mcp.js` |
+| OAuth 2.1 sign-in for Claude | `src/oauth.js` |
+| Business rules and grading | `src/services.js` |
+| Manager pages / staff pages | `src/routes-manager.js`, `src/routes-staff.js` |
+| Excel and CSV import (no libraries) | `src/sheets.js` |
+| Email reminders | `src/reminders.js`, `src/mailer.js` |
+
+## Roadmap
+
+- [ ] **Question pools:** each person gets a random draw from a larger bank, so answers can't be shared.
+- [ ] **Slack and Microsoft Teams reminders** alongside email.
+- [ ] **Recurring training:** re-assign compliance quizzes every 6 or 12 months automatically.
+- [ ] **Several managers per company** with roles (owner, manager, viewer) and a shared team.
+- [ ] **Paid Team plan:** billing per active staff member after the first 10.
+- [ ] **Exports for auditors:** PDF compliance report and an HR-system friendly CSV.
+
+## License
+
+[MIT](LICENSE)
