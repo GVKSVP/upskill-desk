@@ -435,8 +435,15 @@ export async function staffByToken(token) {
 }
 
 export async function myTrainings(emp) {
-  const rows = await assignmentRows(emp.manager_id, { employeeId: emp.id });
-  return rows.filter((r) => r.quiz_status === 'live');
+  const rows = (await assignmentRows(emp.manager_id, { employeeId: emp.id })).filter((r) => r.quiz_status === 'live');
+  if (!rows.length) return rows;
+  const meta = new Map((await all(`select z.id, z.pass_mark, z.time_limit_min, z.max_attempts,
+      (select count(*) from questions q where q.quiz_id=z.id)::int as questions
+    from quizzes z where z.id = any($1::int[])`, [rows.map((r) => r.quiz_id)])).map((m) => [m.id, m]));
+  return rows.map((r) => {
+    const m = meta.get(r.quiz_id) || {};
+    return { ...r, pass_mark: m.pass_mark, time_limit_min: m.time_limit_min, max_attempts: m.max_attempts, questions: m.questions ?? 0 };
+  });
 }
 
 // Staff see their score and answers only once the due date has ended (if the quiz says so).

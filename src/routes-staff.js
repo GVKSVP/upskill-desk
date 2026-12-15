@@ -1,7 +1,31 @@
 import express from 'express';
-import { html, plain, bare, pill, lesson, fmtDate } from './html.js';
+import { html, raw, plain, bare, lesson, fmtDate } from './html.js';
+import { today } from './time.js';
 import * as S from './services.js';
 import { staffFromCookie } from './staff-auth.js';
+
+const DAY = 86400000;
+const utc = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+// "Due today", "Due tomorrow", "Due in 3 days"... plus a tone for colour, and the day results show up.
+function dueInfo(due) {
+  if (!due) return { label: 'No due date', tone: '', resultDay: null };
+  const days = Math.round((utc(due) - utc(today())) / DAY);
+  const resultDay = new Date(utc(due) + DAY).toISOString().slice(0, 10);
+  const label = days < 0 ? `Was due ${fmtDate(due)}` : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow'
+    : days < 7 ? `Due in ${days} days` : `Due ${fmtDate(due)}`;
+  return { label, tone: days <= 1 ? 'urgent' : days <= 3 ? 'soon' : '', resultDay };
+}
+
+const svg = (d) => raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
+const ICON = {
+  book: svg('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/><path d="M8 7h8M8 11h6"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  award: svg('<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>'),
+  key: svg('<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/>'),
+};
 
 const denied = () => plain({
   title: 'No access',
@@ -24,27 +48,81 @@ export function mountStaff(app) {
   r.get('/', async (req, res) => {
     const e = req.emp;
     const list = (await S.myTrainings(e)).map(S.staffView);
-    const open = list.filter((x) => !x.passed && !x.held && !(x.status === 'overdue'));
+    const outOfTries = (x) => x.max_attempts && x.tries >= x.max_attempts;
+    const todo = list.filter((x) => !x.passed && !x.held && x.status !== 'overdue' && !outOfTries(x))
+      .sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+    const done = list.filter((x) => !todo.includes(x));
+    const finished = list.filter((x) => x.passed || x.held).length;
+    const pct = list.length ? Math.round((finished / list.length) * 100) : 0;
     const signedIn = (await staffFromCookie(req))?.id === e.id;
+    const first = e.name.split(' ')[0];
+    const go = (x) => `/t/${e.token}/a/${x.id}`;
+
+    const card = (x) => {
+      const due = dueInfo(x.due_date);
+      const mins = x.time_limit_min || Math.max(2, Math.round(x.questions * 0.6));
+      let state, act;
+      if (x.held) {
+        state = html`<span class="tstate wait">${ICON.clock}Submitted · result on ${fmtDate(due.resultDay)}</span>`;
+        act = html`<a class="btn" href="${go(x)}">View</a>`;
+      } else if (x.passed) {
+        state = html`<span class="tstate ok">${ICON.check}Passed${x.best != null ? ` with ${x.best}%` : ''}</span>`;
+        act = html`<a class="btn" href="${go(x)}">See answers</a><a class="btn primary" href="/t/${e.token}/certificate/${x.pass_attempt}">${ICON.award}Certificate</a>`;
+      } else if (x.status === 'overdue') {
+        state = html`<span class="tstate bad">${ICON.lock}Closed on ${fmtDate(x.due_date)}${x.best != null ? ` · best ${x.best}%` : ''}</span>`;
+        act = x.tries ? html`<a class="btn" href="${go(x)}">See result</a>` : html`<span class="sub">Ask your manager to extend it.</span>`;
+      } else if (outOfTries(x)) {
+        state = html`<span class="tstate bad">${ICON.lock}No tries left${x.best != null ? ` · best ${x.best}%` : ''}</span>`;
+        act = html`<a class="btn" href="${go(x)}">See result</a>`;
+      } else {
+        state = x.tries
+          ? html`<span class="tstate bad">Not passed yet${x.best != null ? ` · best ${x.best}%` : ''}</span>`
+          : html`<span class="tstate due ${due.tone}">${ICON.cal}${due.label}</span>`;
+        act = html`<a class="btn primary go" href="${go(x)}">${x.tries ? 'Try again' : 'Start'}<span aria-hidden="true">→</span></a>`;
+      }
+      return html`<li class="tcard ${todo.includes(x) ? 'open' : 'closed'}">
+        <span class="ticon ${x.passed ? 'ok' : x.held ? 'wait' : todo.includes(x) ? '' : 'shut'}" aria-hidden="true">${x.passed ? ICON.check : x.held ? ICON.clock : todo.includes(x) ? ICON.book : ICON.lock}</span>
+        <div class="tbody">
+          <h3><a href="${go(x)}">${x.quiz}</a></h3>
+          <p class="tmeta"><span>${x.questions} question${x.questions === 1 ? '' : 's'}</span><span>${x.time_limit_min ? `${mins} min limit` : `about ${mins} min`}</span>${x.pass_mark != null ? html`<span>Pass mark ${x.pass_mark}%</span>` : ''}${x.tries && !x.held ? html`<span>${x.tries} ${x.tries === 1 ? 'try' : 'tries'} used</span>` : ''}</p>
+          ${state}
+        </div>
+        <div class="tact">${act}</div>
+      </li>`;
+    };
+
     const body = html`${req.query.pw ? html`<p class="note ok" role="status">Password saved. Next time, log in on the Upskill Desk home page with ${e.email}.</p>` : ''}
-    ${!e.has_password ? html`<section class="card setpw"><div><h2>Create your password</h2>
-      <p class="sub">So you can log in any time on the Upskill Desk home page with ${e.email}, without this link.</p></div>
-      <a class="btn primary" href="/t/${e.token}/password">Create password</a></section>` : ''}
-    <section class="staff-head">
-      <div class="row gap staff-acct"><p class="muted">${e.company}</p>
-        ${e.has_password ? html`<a class="small" href="/t/${e.token}/password">Change password</a>` : ''}
-        ${signedIn ? html`<form method="post" action="/logout"><button class="btn small ghost">Log out</button></form>` : ''}</div>
-      <h1>Hi ${e.name.split(' ')[0]}, ${open.length ? `you have ${open.length} training${open.length === 1 ? '' : 's'} to do` : 'you’re all caught up'}</h1>
+    <section class="shero">
+      <div class="shero-top">
+        <p class="eyebrow">${e.company}</p>
+        <div class="row gap staff-links">
+          ${e.has_password ? html`<a class="small" href="/t/${e.token}/password">Change password</a>` : ''}
+          ${signedIn ? html`<form method="post" action="/logout"><button class="btn small ghost">Log out</button></form>` : ''}
+        </div>
+      </div>
+      <div class="shero-main">
+        <div>
+          <h1>Hi ${first}</h1>
+          <p class="lede">${!list.length ? 'Nothing is assigned to you yet. Your manager will send you a link when there is.'
+            : todo.length ? `You have ${todo.length} training${todo.length === 1 ? '' : 's'} to do${todo[0].due_date ? `. The next one is ${dueInfo(todo[0].due_date).label.toLowerCase()}.` : '.'}`
+            : 'You’re all caught up. Nice work.'}</p>
+        </div>
+        ${list.length ? html`<div class="ring" style="--p:${pct}" role="img" aria-label="${finished} of ${list.length} trainings finished"><div><b>${finished}/${list.length}</b><span>finished</span></div></div>` : ''}
+      </div>
+      ${list.length ? html`<ul class="sstats">
+        <li><b>${todo.length}</b><span>To do</span></li>
+        <li><b>${list.filter((x) => x.held).length}</b><span>Waiting for result</span></li>
+        <li><b>${list.filter((x) => x.passed).length}</b><span>Passed</span></li>
+      </ul>` : ''}
     </section>
-    ${list.length ? html`<ul class="trainings">${list.map((x) => html`<li class="card">
-      <div><h2>${x.quiz}</h2><p class="sub">${x.due_date ? `Due ${fmtDate(x.due_date)}` : 'No due date'}${x.held ? ` · your result appears after ${fmtDate(x.due_date)}` : x.best != null ? ` · best score ${x.best}%` : ''}</p></div>
-      <div class="row gap">${pill(x.status)}
-        ${x.held ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">View</a>`
-          : x.passed ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">See result</a><a class="btn primary" href="/t/${e.token}/certificate/${x.pass_attempt}">Certificate</a>`
-          : x.status === 'overdue' ? (x.tries ? html`<a class="btn" href="/t/${e.token}/a/${x.id}">See result</a>` : html`<span class="sub">Closed. Ask your manager to extend it.</span>`)
-          : html`<a class="btn primary" href="/t/${e.token}/a/${x.id}">${x.tries ? 'Try again' : 'Start'}</a>`}</div>
-    </li>`)}</ul>` : html`<p class="lede">Nothing assigned to you yet.</p>`}`;
-    res.send(plain({ title: 'My trainings', body }).s);
+    ${!e.has_password ? html`<section class="setpw">
+      <span class="ticon" aria-hidden="true">${ICON.key}</span>
+      <div><h2>Create a password</h2><p class="sub">Then you can log in any time on the Upskill Desk home page with ${e.email}, without this link.</p></div>
+      <a class="btn" href="/t/${e.token}/password">Create password</a></section>` : ''}
+    ${todo.length ? html`<h2 class="shead">To do <span>${todo.length}</span></h2><ul class="tlist">${todo.map(card)}</ul>` : ''}
+    ${list.length && !todo.length ? html`<div class="allclear"><span class="ticon ok" aria-hidden="true">${ICON.check}</span><div><h2>Nothing left to do</h2><p class="sub">New trainings from your manager will show up here.</p></div></div>` : ''}
+    ${done.length ? html`<h2 class="shead">Completed <span>${done.length}</span></h2><ul class="tlist">${done.map(card)}</ul>` : ''}`;
+    res.send(plain({ title: 'My trainings', body, cls: 'staff' }).s);
   });
 
   r.get('/a/:aid', async (req, res) => {
