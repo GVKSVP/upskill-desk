@@ -82,6 +82,29 @@ async function syncQuestions(quizId, qs) {
   for (const id of existing) if (!keep.has(id)) await query('delete from questions where id=$1', [id]);
 }
 
+// Re-mark submitted answers against the current answer key and pass mark, so fixing a
+// wrong "right answer" corrects past results. Only questions the person actually saw count:
+// questions added later are left out, deleted ones drop out.
+async function regradeQuiz(quizId) {
+  const quiz = await one('select pass_mark from quizzes where id=$1', [quizId]);
+  const key = new Map((await all('select id, correct from questions where quiz_id=$1', [quizId])).map((q) => [q.id, q.correct]));
+  const atts = await all(`select t.id, t.answers, t.score, t.correct_count, t.total, t.passed from attempts t
+    join assignments a on a.id=t.assignment_id where a.quiz_id=$1 and t.submitted_at is not null`, [quizId]);
+  for (const t of atts) {
+    const graded = (Array.isArray(t.answers) ? t.answers : []).filter((g) => key.has(g.q))
+      .map((g) => ({ ...g, ok: g.c !== null && g.c === key.get(g.q) }));
+    if (!graded.length) continue; // the whole quiz was replaced: keep the old result
+    const right = graded.filter((g) => g.ok).length;
+    const total = graded.length;
+    const score = Math.round((right / total) * 100);
+    const passed = score >= quiz.pass_mark;
+    if (score === t.score && right === t.correct_count && total === t.total && passed === t.passed
+      && JSON.stringify(graded) === JSON.stringify(t.answers)) continue;
+    await query('update attempts set score=$2, correct_count=$3, total=$4, passed=$5, answers=$6::jsonb where id=$1',
+      [t.id, score, right, total, passed, json(graded)]);
+  }
+}
+
 export async function createQuiz(mid, input) {
   const s = normSettings(input, { title: '', description: '', summary: '', pass_mark: 70, max_attempts: 0, shuffle: false, time_limit_min: null, results_after_due: true });
   const qs = (input.questions || []).map(normQuestion);
@@ -114,6 +137,7 @@ export async function updateQuiz(mid, id, input) {
     time_limit_min=$8, results_after_due=$9, updated_at=now() where id=$1`,
   [cur.id, s.title, s.description, s.summary, s.pass_mark, s.max_attempts, s.shuffle, s.time_limit_min, s.results_after_due]);
   if (qs) await syncQuestions(cur.id, qs);
+  await regradeQuiz(cur.id);
   return getQuiz(mid, cur.id);
 }
 
@@ -125,6 +149,7 @@ export async function updateQuestion(mid, qid, input) {
   if (input.type === 'tf' && input.correct === undefined) merged.correct = 0;
   const nq = normQuestion(merged, quiz.questions.findIndex((x) => x.id === q.id));
   await syncQuestions(quiz.id, quiz.questions.map((x) => (x.id === q.id ? nq : x)));
+  await regradeQuiz(quiz.id);
   return (await getQuiz(mid, quiz.id)).questions.find((x) => x.id === q.id);
 }
 
