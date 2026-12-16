@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireManager, isDemo } from './auth.js';
-import { html, page, pill, fmtDate, STATUS } from './html.js';
+import { html, page, pill, fmtDate, STATUS, ICON } from './html.js';
 import { query } from './db.js';
 import { mailEnabled } from './mailer.js';
 import { claudeSignIns, disconnectClaude } from './oauth.js';
@@ -47,22 +47,28 @@ export function mountManager(app) {
     <section class="hero-empty">
       <h1>Your first quiz is one message away</h1>
       <p class="lede">Connect Upskill Desk to Claude, give it any training material (a policy, a handbook, a guide or just a topic) and it lands here as a quiz you can edit, assign and track.</p>
-      ${askClaude('Make a 8-question quiz from our leave policy for all staff, due next Friday')}
+      ${askClaude('Make an 8-question quiz from our leave policy for all staff, due next Friday')}
       <div class="row gap"><a class="btn primary" href="/app/connect">Connect Claude</a><button class="btn" data-act="new-quiz">Start a blank quiz</button></div>
     </section>` : html`
-    <section class="dash-head">
-      <h1>${t.assigned ? html`${t.completion}% of assigned training is done` : 'No training assigned yet'}</h1>
-      <p class="lede">${t.submitted} of ${t.assigned} assignments submitted, ${t.passed} passed, across ${live} live ${live === 1 ? 'quiz' : 'quizzes'}${o.behind ? html` · <b>${o.behind.name}</b> is furthest behind at ${o.behind.completion}%` : ''}.</p>
-      <div class="kpis">
-        <div><b>${o.team_size}</b><span>staff on the team</span></div>
-        <div><b>${live}</b><span>live quizzes</span></div>
-        <div class="${t.overdue ? 'warn' : ''}"><b>${t.overdue}</b><span>overdue</span></div>
-        <div class="${o.open_flags ? 'warn' : ''}"><b>${o.open_flags}</b><span>questions flagged as confusing</span></div>
+    <section class="shero dash">
+      <p class="eyebrow">${req.manager.company || 'Dashboard'}</p>
+      <div class="shero-main">
+        <div>
+          <h1>${!t.assigned ? 'No training assigned yet' : t.overdue ? `${t.overdue} training${t.overdue === 1 ? ' is' : 's are'} overdue` : t.completion === 100 ? 'Everyone is up to date' : 'Training is on track'}</h1>
+          <p class="lede">${t.assigned ? html`${t.submitted} of ${t.assigned} assignments submitted, ${t.passed} passed, across ${live} live ${live === 1 ? 'quiz' : 'quizzes'}${o.behind ? html` · <b>${o.behind.name}</b> is furthest behind at ${o.behind.completion}%` : ''}.` : 'Open a quiz, choose who should take it, and set a due date.'}</p>
+        </div>
+        ${t.assigned ? html`<div class="ring" style="--p:${t.completion}" role="img" aria-label="${t.completion}% of assigned training is done"><div><b>${t.completion}%</b><span>done</span></div></div>` : ''}
       </div>
+      <ul class="sstats four">
+        <li><a href="/app/team"><span class="ticon" aria-hidden="true">${ICON.users}</span><span><b>${o.team_size}</b><span>Staff on the team</span></span></a></li>
+        <li><a href="#quizzes"><span class="ticon ok" aria-hidden="true">${ICON.book}</span><span><b>${live}</b><span>Live ${live === 1 ? 'quiz' : 'quizzes'}</span></span></a></li>
+        <li><a href="#due"><span class="ticon ${t.overdue ? 'warn' : 'shut'}" aria-hidden="true">${ICON.clock}</span><span><b>${t.overdue}</b><span>Overdue</span></span></a></li>
+        <li><a href="#quizzes"><span class="ticon ${o.open_flags ? 'warn' : 'shut'}" aria-hidden="true">${ICON.flag}</span><span><b>${o.open_flags}</b><span>Confusing questions</span></span></a></li>
+      </ul>
     </section>
-    <section class="card">
+    <section class="card" id="quizzes">
       <div class="card-head"><h2>Quizzes</h2><button class="btn small" data-act="new-quiz">New blank quiz</button></div>
-      <div class="scroll"><table class="list">
+      <div class="scroll"><table class="list stack quizzes">
         <thead><tr><th>Quiz</th><th>Status</th><th>Completion</th><th>Submitted</th><th>Passed</th><th>Overdue</th><th>Flags</th></tr></thead>
         <tbody>${o.quizzes.map((q) => html`<tr>
           <td><a class="strong" href="/app/quizzes/${q.id}">${q.title}</a><span class="sub">${q.questions} questions · pass mark ${q.pass_mark}%</span></td>
@@ -81,7 +87,7 @@ export function mountManager(app) {
           <span class="bl">${d.name}${o.behind && d.name === o.behind.name ? html` <em>furthest behind</em>` : ''}</span>${bar(d.completion)}<span class="bv">${d.completion}%</span></li>`)}</ul>`
           : html`<p class="muted">Assign a live quiz to see progress by department.</p>`}
       </section>
-      <section class="card">
+      <section class="card" id="due">
         <h2>Overdue and due soon</h2>
         ${due.length ? html`<ul class="due">${due.map((d) => html`<li>
             <div><b>${d.name}</b><span class="sub">${d.quiz} · due ${fmtDate(d.due_date)}</span></div>
@@ -276,7 +282,7 @@ export function mountManager(app) {
       <section class="card">
         <h2>Things to ask</h2>
         <ul class="prompts">
-          ${['Make a 8-question quiz from this leave policy, with a short read-first summary. Pass mark 80%.',
+          ${['Make an 8-question quiz from this leave policy, with a short read-first summary. Pass mark 80%.',
              'Add these people to Upskill Desk: Priya Sharma, priya@company.com, Sales; Rahul Mehta, rahul@company.com, Warehouse',
              'Assign the leave policy quiz to Sales and Warehouse, due next Friday, and publish it.',
              'Which questions are people getting wrong? Rewrite the ones staff flagged as confusing.',

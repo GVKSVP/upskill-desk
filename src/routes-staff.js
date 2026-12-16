@@ -1,5 +1,5 @@
 import express from 'express';
-import { html, raw, plain, bare, lesson, fmtDate } from './html.js';
+import { html, plain, bare, lesson, fmtDate, ICON } from './html.js';
 import { today } from './time.js';
 import * as S from './services.js';
 import { staffFromCookie } from './staff-auth.js';
@@ -15,17 +15,6 @@ function dueInfo(due) {
     : days < 7 ? `Due in ${days} days` : `Due ${fmtDate(due)}`;
   return { label, tone: days <= 1 ? 'urgent' : days <= 3 ? 'soon' : '', resultDay };
 }
-
-const svg = (d) => raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
-const ICON = {
-  book: svg('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/><path d="M8 7h8M8 11h6"/>'),
-  check: svg('<path d="M20 6 9 17l-5-5"/>'),
-  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
-  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-  award: svg('<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>'),
-  key: svg('<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/>'),
-};
 
 const denied = () => plain({
   title: 'No access',
@@ -132,17 +121,20 @@ export function mountStaff(app) {
     const { quiz, row, block, tries_left } = a;
     const held = block === 'submitted';
     const result = !held && row.tries > 0 ? await S.staffReview(e, row) : null;
-    const body = html`<p class="crumbs"><a href="/t/${e.token}">My trainings</a></p>
+    const body = html`<p class="crumbs"><a href="/t/${e.token}">← My trainings</a></p>
     <section id="intro">
-      <h1>${quiz.title}</h1>
-      ${quiz.description ? html`<p class="lede">${quiz.description}</p>` : ''}
-      <ul class="facts">
-        <li><b>${quiz.questions.length}</b> questions</li>
-        <li>Pass mark <b>${quiz.pass_mark}%</b></li>
-        ${row.due_date ? html`<li>Due <b>${fmtDate(row.due_date)}</b></li>` : ''}
-        ${quiz.time_limit_min ? html`<li><b>${quiz.time_limit_min}</b> minute limit</li>` : ''}
-        ${tries_left != null ? html`<li><b>${tries_left}</b> ${tries_left === 1 ? 'try' : 'tries'} left</li>` : ''}
-      </ul>
+      <div class="shero qintro">
+        <p class="eyebrow">${e.company}</p>
+        <h1>${quiz.title}</h1>
+        ${quiz.description ? html`<p class="lede">${quiz.description}</p>` : ''}
+        <ul class="facts">
+          <li>${ICON.book}<span><b>${quiz.questions.length}</b> question${quiz.questions.length === 1 ? '' : 's'}</span></li>
+          <li>${ICON.award}<span>Pass mark <b>${quiz.pass_mark}%</b></span></li>
+          ${row.due_date ? html`<li>${ICON.cal}<span>Due <b>${fmtDate(row.due_date)}</b></span></li>` : ''}
+          ${quiz.time_limit_min ? html`<li>${ICON.clock}<span><b>${quiz.time_limit_min}</b> minute limit</span></li>` : ''}
+          ${tries_left != null ? html`<li>${ICON.retry}<span><b>${tries_left}</b> ${tries_left === 1 ? 'try' : 'tries'} left</span></li>` : ''}
+        </ul>
+      </div>
       ${quiz.summary ? html`<article class="lesson card"><p class="eyebrow">Read this first</p>${lesson(quiz.summary)}</article>` : ''}
       ${held ? html`<p class="note ok" role="status"><b>✓ Submitted.</b> Your score and the right answers will appear here after the due date ends (end of ${fmtDate(row.due_date)}).</p>`
         : block === 'passed' ? html`<p class="note ok">You passed with ${row.best}%. <a href="/t/${e.token}/certificate/${row.pass_attempt}">See your certificate</a></p>`
@@ -151,7 +143,7 @@ export function mountStaff(app) {
     </section>
     <section id="quiz" hidden></section>
     <section id="result" hidden></section>`;
-    res.send(plain({ title: quiz.title, body, script: 'take', data: { token: e.token, aid: row.id, result, due: row.due_date ? fmtDate(row.due_date) : null } }).s);
+    res.send(plain({ title: quiz.title, body, script: 'take', cls: 'staff', data: { token: e.token, aid: row.id, result, due: row.due_date ? fmtDate(row.due_date) : null } }).s);
   });
 
   r.get('/certificate/:attemptId', async (req, res) => {
