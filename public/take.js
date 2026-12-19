@@ -16,6 +16,37 @@ const intro = $('#intro'), quiz = $('#quiz'), result = $('#result');
 let attempt, timer, submitting = false, showStep = () => {};
 const LETTERS = 'ABCDEFGH';
 
+// "How was this quiz?" goes into the [data-fb] slot once the person has submitted.
+let fb = boot.feedback;
+const FB_LABELS = ['Poor', 'Could be better', 'Okay', 'Good', 'Excellent'];
+const FB_DIFF = { easy: 'Too easy', right: 'About right', hard: 'Too hard' };
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6-5.900-3.200-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z"/></svg>';
+function feedback(editing) {
+  const slot = $('[data-fb]'); if (!slot) return;
+  if (fb && !editing) {
+    slot.innerHTML = `<section class="fbcard sent" role="status"><div><h2 tabindex="-1">Thanks for your feedback</h2><p class="sub">You gave it ${fb.rating} out of 5. Your manager can see it.</p></div><button type="button" class="btn small" data-fbedit>Change it</button></section>`;
+    return;
+  }
+  const v = fb || {};
+  slot.innerHTML = `<form class="fbcard" id="fbform"><h2>How was this quiz?</h2><p class="sub">It takes a few seconds. Your manager sees your answer with your name.</p>
+    <fieldset class="rate"><legend class="visually-hidden">Your rating</legend>${FB_LABELS.map((l, i) => `<label title="${l}"><input type="radio" class="visually-hidden" name="rating" value="${i + 1}" ${v.rating === i + 1 ? 'checked' : ''}><span class="visually-hidden">${i + 1} out of 5, ${l}</span>${STAR}</label>`).join('')}<span id="ratelabel" aria-hidden="true">${v.rating ? FB_LABELS[v.rating - 1] : 'Pick a star'}</span></fieldset>
+    <fieldset class="diff"><legend>How hard was it?</legend>${Object.entries(FB_DIFF).map(([k, l]) => `<label><input type="radio" class="visually-hidden" name="difficulty" value="${k}" ${v.difficulty === k ? 'checked' : ''}>${l}</label>`).join('')}</fieldset>
+    <label>Anything to improve? (optional)<textarea name="comment" rows="2" maxlength="1000">${esc(v.comment || '')}</textarea></label>
+    <button class="btn primary">Send feedback</button></form>`;
+}
+document.addEventListener('change', (e) => { if (e.target.name === 'rating') $('#ratelabel').textContent = FB_LABELS[e.target.value - 1]; });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-fbedit]')) { feedback(true); $('#fbform input:checked').focus(); } });
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'fbform') return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), b = $('button', e.target);
+  if (!d.rating) { toast('Pick a star to rate it first', true); $('input', e.target).focus(); return; }
+  b.disabled = true;
+  try { fb = await api(`/a/${boot.aid}/feedback`, { ...d, rating: Number(d.rating) }); feedback(); $('[data-fb] h2').focus(); }
+  catch (err) { b.disabled = false; toast(err.message, true); }
+});
+if (boot.submitted && !boot.result) feedback();
+
 // One question at a time, then a "check your answers" step. Every question stays in the form, so a
 // timed-out quiz still sends whatever was answered.
 function player(qs) {
@@ -100,7 +131,8 @@ async function submit() {
   if (r.held) {
     result.innerHTML = `<div class="score held"><div class="bigtick" aria-hidden="true">✓</div><h1>Submitted</h1>
       <p class="muted">Thanks! Your score and the right answers will appear on this page after the due date ends${boot.due ? ` (end of ${esc(boot.due)})` : ''}.</p>
-      <div class="row gap" style="justify-content:center;margin-top:14px"><a class="btn primary" href="${base}">My trainings</a></div></div>`;
+      <div class="row gap" style="justify-content:center;margin-top:14px"><a class="btn primary" href="${base}">My trainings</a></div></div><div data-fb></div>`;
+    feedback();
     window.scrollTo(0, 0);
     return;
   }
@@ -119,6 +151,7 @@ function showResult(r, fresh) {
       <div class="row gap" style="justify-content:center;margin-top:14px">
         ${r.passed ? `<a class="btn primary" href="${base}/certificate/${r.attempt_id}">Get your certificate</a>` : fresh ? `<a class="btn primary" href="${base}/a/${boot.aid}">Read the summary and try again</a>` : ''}
         ${fresh ? `<a class="btn" href="${base}">My trainings</a>` : ''}</div></div>
+    <div data-fb></div>
     <div class="card-head"><h2>Review your answers</h2>${wrong && wrong < r.review.length ? `<button type="button" class="chip" id="only-wrong" aria-pressed="false">Show only wrong answers (${wrong})</button>` : ''}</div>
     ${r.review.map((q, i) => `<div class="tq rv ${q.ok ? '' : 'wrong'}" data-q="${q.id}">
       <p style="margin:0 0 6px;font-weight:600">${i + 1}. ${esc(q.text)}</p>
@@ -127,6 +160,7 @@ function showResult(r, fresh) {
       ${q.explanation ? `<div class="exp">${esc(q.explanation)}</div>` : ''}
       <button type="button" class="link small" data-flag>Was this question confusing?</button>
     </div>`).join('')}`;
+  feedback();
 }
 if (boot.result) showResult(boot.result, false);
 

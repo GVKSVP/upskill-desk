@@ -1,6 +1,7 @@
 // Database: real Postgres when DATABASE_URL is set (production),
 // otherwise an embedded Postgres (PGlite) stored in ./data so it runs locally with no setup.
 import pg from 'pg';
+import { TZ } from './time.js';
 
 let run;
 
@@ -62,6 +63,17 @@ const SCHEMA = [
     token_hash text primary key, kind text not null, client_id text not null,
     manager_id int not null references managers(id) on delete cascade, scopes text not null default '', resource text,
     expires_at timestamptz not null, created_at timestamptz default now())`,
+  // When each person's report and the manager's report went out. Quizzes that closed before this
+  // feature existed are marked as done, so nobody gets a surprise email about an old quiz.
+  `do $$ begin
+    if not exists (select 1 from information_schema.columns where table_schema=current_schema() and table_name='assignments' and column_name='reported_at') then
+      alter table assignments add column reported_at timestamptz, add column manager_report_at timestamptz;
+      update assignments set reported_at=now(), manager_report_at=now() where due_date < to_char(now() at time zone '${TZ.replace(/'/g, "''")}', 'YYYY-MM-DD');
+    end if; end $$`,
+  `create table if not exists feedback(
+    id serial primary key, assignment_id int not null unique references assignments(id) on delete cascade,
+    rating int not null, difficulty text not null default '', comment text not null default '',
+    updated_at timestamptz not null default now())`,
   `create index if not exists idx_assign_emp on assignments(employee_id)`,
   `create index if not exists idx_attempt_assign on attempts(assignment_id)`,
   `create index if not exists idx_q_quiz on questions(quiz_id)`,
@@ -88,6 +100,11 @@ export async function initDb() {
     await db.waitReady;
     run = (text, params) => db.query(text, params);
   }
+  await migrate();
+}
+
+// Safe to run on every start: each statement only adds what is missing.
+export async function migrate() {
   for (const stmt of SCHEMA) await run(stmt);
 }
 

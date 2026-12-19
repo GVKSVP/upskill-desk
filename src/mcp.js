@@ -96,14 +96,15 @@ Always share the app link from the result so the manager can review and edit it.
     }));
 
   tool('assign_quiz', {
-    title: 'Assign a quiz', description: 'Assign a quiz to everyone, whole departments, or people by email, with a due date. The link closes after the due date. Re-assigning updates the due date. When email is on, the app itself emails each person their link once the quiz is live, and a reminder 12 hours before the due date; the result says whether email is on.',
+    title: 'Assign a quiz', description: 'Assign a quiz to everyone, whole departments, or people by email, with a due date. The link closes after the due date. Re-assigning updates the due date. When email is on, the app itself emails each person their link once the quiz is live, a reminder 12 hours before the due date, and their result after it; the manager is emailed everyone\'s marks and feedback with an Excel file. The result says whether email is on.',
     inputSchema: { quiz_id: z.number().int(), everyone: z.boolean().optional(), departments: z.array(z.string()).optional(), emails: z.array(z.string()).optional(), due_date: z.string().optional().describe('YYYY-MM-DD') },
   }, async ({ quiz_id, ...rest }) => ({ ...(await S.assignQuiz(mid, quiz_id, rest)), note: 'Staff can open it once the quiz is live.', people_page: `${quizLink(quiz_id)}/people` }));
 
-  tool('get_results', { title: 'Get results', description: 'Who passed, failed, has not started or is overdue on a quiz, with scores.', inputSchema: { quiz_id: z.number().int() }, annotations: ro },
+  tool('get_results', { title: 'Get results', description: 'Who passed, failed, has not started or is overdue on a quiz, with scores, and the feedback each person gave (rating out of 5, difficulty, comment). Use it to suggest how to improve the quiz.', inputSchema: { quiz_id: z.number().int() }, annotations: ro },
     async ({ quiz_id }) => {
       const r = await S.results(mid, quiz_id);
-      return { ...r, people: r.people.map((p) => ({ name: p.name, email: p.email, department: p.department, status: p.status, best_score: p.best, tries: p.tries, due_date: p.due_date })) };
+      return { ...r, feedback: S.feedbackSummary(r.people), people: r.people.map((p) => ({ name: p.name, email: p.email, department: p.department, status: p.status, best_score: p.best, tries: p.tries, due_date: p.due_date, submitted_at: p.last_at,
+        feedback: p.rating ? { rating: p.rating, difficulty: S.DIFFICULTY[p.difficulty] || null, comment: p.comment } : null })) };
     });
 
   tool('get_question_stats', {

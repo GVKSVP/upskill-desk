@@ -136,14 +136,15 @@ export function mountStaff(app) {
         </ul>
       </div>
       ${quiz.summary ? html`<article class="lesson card"><p class="eyebrow">Read this first</p>${lesson(quiz.summary)}</article>` : ''}
-      ${held ? html`<p class="note ok" role="status"><b>✓ Submitted.</b> Your score and the right answers will appear here after the due date ends (end of ${fmtDate(row.due_date)}).</p>`
+      ${held ? html`<p class="note ok" role="status"><b>✓ Submitted.</b> Your score and the right answers will appear here after the due date ends (end of ${fmtDate(row.due_date)}).</p><div data-fb></div>`
         : block === 'passed' ? html`<p class="note ok">You passed with ${row.best}%. <a href="/t/${e.token}/certificate/${row.pass_attempt}">See your certificate</a></p>`
         : block ? html`<p class="note">${block === 'closed' ? (row.tries ? 'This quiz closed on its due date. Your result is below.' : 'This quiz closed on its due date. Ask your manager to extend it.') : 'You have used all your tries. Ask your manager for another.'}</p>`
         : html`${quiz.results_after_due && row.due_date ? html`<p class="sub">You can submit once. Your score and the answers appear after the due date ends.</p>` : ''}<button class="btn primary big" id="start">${quiz.time_limit_min ? `Start the ${quiz.time_limit_min}-minute quiz` : row.tries ? 'Try again' : 'Start the quiz'}</button>`}
     </section>
     <section id="quiz" hidden></section>
     <section id="result" hidden></section>`;
-    res.send(plain({ title: quiz.title, body, script: 'take', cls: 'staff', data: { token: e.token, aid: row.id, result, due: row.due_date ? fmtDate(row.due_date) : null } }).s);
+    res.send(plain({ title: quiz.title, body, script: 'take', cls: 'staff', data: { token: e.token, aid: row.id, result, due: row.due_date ? fmtDate(row.due_date) : null,
+      submitted: row.tries > 0, feedback: row.rating ? { rating: row.rating, difficulty: row.difficulty, comment: row.comment } : null } }).s);
   });
 
   r.get('/certificate/:attemptId', async (req, res) => {
@@ -172,6 +173,7 @@ export function mountStaff(app) {
   };
   r.post('/a/:aid/start', api((req) => S.startAttempt(req.emp, req.params.aid)));
   r.post('/attempts/:id/submit', api((req) => S.submitAttempt(req.emp, req.params.id, req.body.answers)));
+  r.post('/a/:aid/feedback', api((req) => S.saveFeedback(req.emp, req.params.aid, req.body)));
   r.post('/flag', api((req) => S.flagQuestion(req.emp, req.body.question_id, req.body.note)));
 
   app.use('/t/:token', r);

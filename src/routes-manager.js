@@ -5,12 +5,31 @@ import { query } from './db.js';
 import { mailEnabled } from './mailer.js';
 import { claudeSignIns, disconnectClaude } from './oauth.js';
 import { readStaffFile } from './sheets.js';
+import { today, fmtDateTime } from './time.js';
+import { quizReport, reportWorkbook, reportFilename } from './reports.js';
 import * as S from './services.js';
 
 const emailNote = (p) => {
-  const sent = [p.invited_at && 'invite', p.reminded_at && 'reminder'].filter(Boolean);
+  const sent = [p.invited_at && 'invite', p.reminded_at && 'reminder', p.reported_at && 'result'].filter(Boolean);
   return sent.length ? html`<span class="sub">Emailed: ${sent.join(' + ')}</span>` : '';
 };
+// The emails a quiz sends by itself, as a four-step track with how far each has got.
+function mailTrack(people) {
+  if (!mailEnabled()) return html`<p class="note">Email is off: copy each person's link and send it to them yourself.</p>`;
+  const n = people.length, count = (k) => people.filter((p) => p[k]).length;
+  const due = people.filter((p) => p.due_date), ended = due.filter((p) => p.due_date < today()).length;
+  const dues = [...new Set(due.map((p) => p.due_date))].sort();
+  const next = dues.find((d) => d >= today()) || dues.at(-1);
+  const invited = count('invited_at'), reminded = count('reminded_at'), toManager = count('manager_report_at');
+  const step = (icon, title, text, state) => html`<li class="${state}"><span class="ticon" aria-hidden="true">${icon}</span><div><b>${title}</b><span>${text}</span></div></li>`;
+  return html`<ol class="track" aria-label="Automatic emails">
+    ${step(ICON.mail, 'Invite', n ? `Sent to ${invited} of ${n}` : 'Sent when you assign', n && invited === n ? 'done' : invited ? 'part' : '')}
+    ${step(ICON.clock, 'Reminder', reminded ? `Sent to ${reminded}` : '12 hours before, if not passed', reminded ? 'done' : '')}
+    ${step(ICON.cal, 'Due date', next ? `${next < today() ? 'Ended' : 'Ends'} ${fmtDate(next)}` : n ? 'None set, so no reminder or report' : 'Set when you assign', due.length && ended === due.length ? 'done' : ended ? 'part' : '')}
+    ${step(ICON.chart, 'Reports', toManager ? `Sent to you and ${count('reported_at')} staff` : 'Results to staff, Excel to you', toManager ? (ended === due.length ? 'done' : 'part') : '')}
+  </ol>`;
+}
+const stars = (n) => html`<span class="stars" role="img" aria-label="${n} out of 5">${[1, 2, 3, 4, 5].map((i) => html`<i class="${i <= Math.round(n) ? 'on' : ''}">${ICON.star}</i>`)}</span>`;
 export const baseOf = (req) => (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 const bar = (pct) => html`<span class="meter" role="img" aria-label="${pct}% complete"><span style="width:${pct}%"></span></span>`;
@@ -18,7 +37,7 @@ const empty = (title, text, extra = '') => html`<div class="empty"><h3>${title}<
 const askClaude = (prompt) => html`<div class="ask"><span>Ask Claude</span><q>${prompt}</q></div>`;
 
 function quizHeader(quiz, tab) {
-  const tabs = [['', 'Edit quiz', 'edit'], ['/people', 'People and results', 'people'], ['/insights', 'Hardest questions', 'insights']];
+  const tabs = [['', 'Edit quiz', 'edit'], ['/people', 'People and results', 'people'], ['/feedback', 'Feedback', 'feedback'], ['/insights', 'Hardest questions', 'insights']];
   return html`<div class="qhead">
   <div class="crumbs"><a href="/app">Dashboard</a> / Quiz</div>
   <div class="qtitle"><h1>${quiz.title}</h1>${pill(quiz.status === 'live' ? 'live' : 'draft')}</div>
@@ -118,10 +137,19 @@ export function mountManager(app) {
     const t = rs.totals;
     const body = html`${quizHeader(quiz, 'people')}
     ${quiz.status !== 'live' ? html`<p class="note">This quiz is a draft. People you assign can open it once you publish it${mailEnabled() ? ', and they are emailed their link then' : ''}.</p>` : ''}
-    <p class="muted small">${mailEnabled() ? 'Staff are emailed their private link when assigned, and reminded 12 hours before the due date if they haven\'t passed.' : 'Email is off: copy each person\'s link and send it to them yourself.'}</p>
-    <div class="grid2 wide-left">
+    ${mailTrack(rs.people)}
+    <details class="card assign" ${t.assigned ? '' : 'open'}><summary>${t.assigned ? 'Assign more people' : 'Assign this quiz'}</summary>
+        ${team.length ? html`<form id="assign" data-id="${quiz.id}" class="stack-form">
+          <label class="check"><input type="checkbox" name="everyone"> Everyone on the team (${team.length})</label>
+          ${depts.length ? html`<fieldset><legend>Departments</legend>${depts.map((d) => html`<label class="check"><input type="checkbox" name="dept" value="${d.name}"> ${d.name} <span class="sub">${d.people}</span></label>`)}</fieldset>` : ''}
+          <details><summary>Pick people</summary><div class="picklist">${team.map((p) => html`<label class="check"><input type="checkbox" name="emp" value="${p.id}"> ${p.name} <span class="sub">${p.department || ''}</span></label>`)}</div></details>
+          <label>Due date<input type="date" name="due" required></label>
+          <button class="btn primary">Assign</button>
+          <p class="sub">Assigning someone again only changes their due date.</p>
+        </form>` : empty('No team yet', 'Add staff on the Team page first, or ask Claude to add them.', html`<a class="btn" href="/app/team">Go to Team</a>`)}
+    </details>
       <section class="card">
-        <div class="card-head"><h2>${t.assigned ? `${t.completion}% passed` : 'Nobody assigned yet'}</h2><a class="btn small" href="/app/quizzes/${quiz.id}/results.csv">Export CSV</a></div>
+        <div class="card-head"><h2>${t.assigned ? `${t.submitted} of ${t.assigned} completed, ${t.passed} passed` : 'Nobody assigned yet'}</h2>${t.assigned ? html`<div class="row gap"><a class="btn small primary" href="/app/quizzes/${quiz.id}/results.xlsx">Download Excel</a><a class="btn small" href="/app/quizzes/${quiz.id}/results.csv">CSV</a></div>` : ''}</div>
         ${t.assigned ? html`<div class="chips" id="filters">
           <button class="chip on" data-f="all">All ${t.assigned}</button>
           ${['passed', 'failed', 'not_started', 'overdue'].map((k) => html`<button class="chip" data-f="${k}">${STATUS[k]} ${t[k]}</button>`)}
@@ -131,27 +159,39 @@ export function mountManager(app) {
           <tbody>${rs.people.map((p) => html`<tr data-status="${p.status}">
             <td><b>${p.name}</b><span class="sub">${p.department || 'No department'} · ${p.email}</span></td>
             <td>${pill(p.status)}${emailNote(p)}</td>
-            <td>${p.best == null ? '–' : `${p.best}%`}</td>
+            <td>${p.best == null ? '–' : html`<b>${p.best}%</b>`}${p.last_at ? html`<span class="sub">Submitted ${fmtDateTime(p.last_at)}</span>` : ''}</td>
             <td>${p.tries}${quiz.max_attempts ? ` of ${quiz.max_attempts}` : ''}</td>
             <td><input type="date" class="due-input" value="${p.due_date || ''}" data-aid="${p.id}" aria-label="Due date for ${p.name}"></td>
             <td class="acts"><button class="btn small" data-copy="${base}/t/${p.token}/a/${p.id}">Copy link</button>
               ${p.pass_attempt ? html`<a class="btn small" href="/t/${p.token}/certificate/${p.pass_attempt}" target="_blank" rel="noopener">Certificate</a>` : ''}
               <button class="btn small ghost" data-act="unassign" data-aid="${p.id}" data-name="${p.name}" aria-label="Unassign ${p.name}">Unassign</button></td>
-          </tr>`)}</tbody></table></div>` : html`<p class="muted">Use the form to assign this quiz to people or whole departments.</p>`}
-      </section>
-      <section class="card">
-        <h2>Assign</h2>
-        ${team.length ? html`<form id="assign" data-id="${quiz.id}" class="stack-form">
-          <label class="check"><input type="checkbox" name="everyone"> Everyone on the team (${team.length})</label>
-          ${depts.length ? html`<fieldset><legend>Departments</legend>${depts.map((d) => html`<label class="check"><input type="checkbox" name="dept" value="${d.name}"> ${d.name} <span class="sub">${d.people}</span></label>`)}</fieldset>` : ''}
-          <details><summary>Pick people</summary><div class="picklist">${team.map((p) => html`<label class="check"><input type="checkbox" name="emp" value="${p.id}"> ${p.name} <span class="sub">${p.department || ''}</span></label>`)}</div></details>
-          <label>Due date<input type="date" name="due" required></label>
-          <button class="btn primary">Assign</button>
-          <p class="sub">Assigning someone again only changes their due date.</p>
-        </form>` : empty('No team yet', 'Add staff on the Team page first, or ask Claude to add them.', html`<a class="btn" href="/app/team">Go to Team</a>`)}
-      </section>
-    </div>`;
+          </tr>`)}</tbody></table></div>` : html`<p class="muted">Choose people or whole departments above. Their scores and feedback show up here as they finish.</p>`}
+      </section>`;
     send(res, { title: `${quiz.title}: people`, manager: mgr(req), active: 'dash', body });
+  });
+
+  r.get('/app/quizzes/:id/feedback', async (req, res) => {
+    const quiz = await S.getQuiz(req.manager.id, req.params.id);
+    const { people, totals } = await S.results(req.manager.id, quiz.id);
+    const f = S.feedbackSummary(people);
+    const given = people.filter((p) => p.rating).sort((a, b) => b.feedback_at - a.feedback_at);
+    const row = (label, n) => html`<li><span class="bl">${label}</span><span class="meter" aria-hidden="true"><span style="width:${Math.round((n / f.received) * 100)}%"></span></span><span class="bv">${n}</span></li>`;
+    const body = html`${quizHeader(quiz, 'feedback')}
+    ${!f.received ? html`<section class="card">${empty('No feedback yet', totals.submitted ? 'Staff are asked for it as soon as they submit. It shows up here by itself.' : 'Once someone submits this quiz, they are asked how it was. Their answers show up here by themselves.')}</section>` : html`
+    <section class="fbtop">
+      <div class="card fbscore"><b>${f.average}</b>${stars(f.average)}<span class="sub">${f.received} of ${totals.submitted} who submitted</span></div>
+      <div class="card"><h2>Ratings</h2><ul class="bars">${f.ratings.map((r) => row(`${r.rating} star${r.rating === 1 ? '' : 's'}`, r.count))}</ul></div>
+      <div class="card"><h2>Difficulty</h2><ul class="bars">${f.difficulty.map((d) => row(d.label, d.count))}</ul></div>
+    </section>
+    <ul class="quotes">${given.map((p) => html`<li class="card">${stars(p.rating)}${p.comment ? html`<p>${p.comment}</p>` : html`<p class="muted">No comment</p>`}
+      <div class="qby"><b>${p.name}</b><span class="sub">${[p.department, S.DIFFICULTY[p.difficulty], p.best != null && `scored ${p.best}%`, fmtDateTime(p.feedback_at)].filter(Boolean).join(' · ')}</span></div></li>`)}</ul>
+    ${askClaude(`Read the staff feedback on "${quiz.title}" and improve the quiz where they found it unclear or too hard.`)}`}`;
+    send(res, { title: `${quiz.title}: feedback`, manager: mgr(req), active: 'dash', body });
+  });
+
+  r.get('/app/quizzes/:id/results.xlsx', async (req, res) => {
+    const rep = await quizReport(req.manager.id, req.params.id);
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment(reportFilename(rep.quiz.title)).send(reportWorkbook(rep));
   });
 
   r.get('/app/quizzes/:id/insights', async (req, res) => {

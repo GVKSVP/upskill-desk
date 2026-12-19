@@ -69,8 +69,8 @@ app.get('/', (req, res) => {
       <li><b>You stay in control</b><span>Edit any question or answer, set the pass mark, tries allowed, time limit and due date before anything goes live.</span></li>
       <li><b>A private link for each person</b><span>Only staff you added can take a quiz. Add them one by one, from an Excel or CSV file, or by asking Claude.</span></li>
       <li><b>Works like a real exam</b><span>Staff see their score and the right answers after the due date, so answers can’t be passed around. You see every result straight away.</span></li>
-      <li><b>Reminders, so you don’t chase</b><span>Turn on email and each person gets their link, plus a reminder 12 hours before the due date if they haven’t passed.</span></li>
-      <li><b>Proof for audits</b><span>Certificates for everyone who passes, a compliance report by department, and a CSV export.</span></li>
+      <li><b>Emails that send themselves</b><span>Each person gets their link, a reminder 12 hours before the due date, and their result after it.</span></li>
+      <li><b>The full report in your inbox</b><span>When a quiz closes you get everyone’s marks, answers and feedback as an Excel file, plus certificates and a compliance report for audits.</span></li>
     </ul>
   </section>
   <section class="mk" aria-labelledby="who-h">

@@ -16,6 +16,9 @@ const offsetMs = (t) => {
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
 };
 
+// "18 Dec 2026, 4:20 pm" in APP_TZ.
+export const fmtDateTime = (t) => new Date(t).toLocaleString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+
 // The moment a due date ends (midnight after it, in APP_TZ), as epoch milliseconds.
 export function deadlineOf(due) {
   const [y, m, d] = due.split('-').map(Number);

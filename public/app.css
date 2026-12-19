@@ -418,3 +418,63 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 }
 @media(max-width:760px){.top nav a{flex:none}}
 @media(max-width:480px){.top nav{gap:2px}.top nav a{padding:8px;font-size:14.5px}}
+
+/* look: a display face for headings, and a deep indigo "exam pad" panel at the top of each main page */
+h1,h2,.ring b,.sstats b,.fbscore>b{font-family:"Bricolage Grotesque",Inter,system-ui,sans-serif;letter-spacing:-.015em}
+.shero{background:
+    linear-gradient(90deg,transparent 0 13px,rgba(255,138,122,.5) 13px 14px,transparent 14px),
+    repeating-linear-gradient(0deg,transparent 0 31px,rgba(255,255,255,.055) 31px 32px),#1b2080;
+  border:0;color:#fff;box-shadow:0 10px 30px -14px rgba(27,32,128,.55);padding-left:clamp(30px,5vw,46px)}
+.shero .eyebrow{color:#c3c8ff;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
+.shero .lede{color:#d9dcff}.shero .lede b{color:#fff}
+.shero .ring{background:conic-gradient(#5fe0a0 calc(var(--p)*1%),rgba(255,255,255,.16) 0)}
+.shero .ring>div{background:#1b2080;color:#fff}.shero .ring span{color:#c3c8ff}
+.shero .sstats li{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.14)}
+.shero .sstats li:hover{border-color:rgba(255,255,255,.4)}
+.shero .sstats b,.shero .sstats.four b{color:#fff}.shero .sstats span{color:#d9dcff}
+.shero .sstats .ticon{background:rgba(255,255,255,.12);color:#fff}
+.shero .sstats .ticon.warn{background:#ffc46b;color:#4a2800}
+.shero .facts li{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);color:#fff}.shero .facts svg{color:#c3c8ff}
+.shero .staff-links a,.shero .staff-links .btn{color:#d9dcff}.shero .staff-links .btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.shero :focus-visible{outline-color:#fff}
+
+/* automatic emails track */
+.track{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.track li{position:relative;display:grid;gap:10px;justify-items:start;padding-right:14px}
+.track li:not(:last-child)::after{content:"";position:absolute;top:21px;left:44px;right:0;height:3px;background:var(--line)}
+.track li.done:not(:last-child)::after{background:var(--ok)}
+.track .ticon{width:44px;height:44px;border-radius:50%;background:var(--card);border:3px solid var(--line);color:var(--mut);position:relative;z-index:1}
+.track .ticon svg{width:19px;height:19px}
+.track .done .ticon{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.track .part .ticon{border-color:var(--acc);color:var(--acc)}
+.track b{display:block;font-size:15px}.track div span{font-size:13.5px;color:var(--mut)}
+@media(max-width:700px){.track{grid-template-columns:minmax(0,1fr);gap:14px}.track li{grid-template-columns:44px 1fr;align-items:center;padding:0}
+  .track li:not(:last-child)::after{top:44px;left:20px;right:auto;width:3px;height:14px}}
+
+/* feedback: asking (staff) and reading (manager) */
+.fbcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,26px);margin-bottom:22px;display:grid;gap:16px;box-shadow:var(--sh)}
+.fbcard h2:focus{outline:none}.fbcard>.sub{margin:-10px 0 0}.fbcard>.btn{justify-self:start}
+.fbcard.sent{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--okbg);border-color:transparent;box-shadow:none}.fbcard.sent .sub{color:var(--ink);margin:4px 0 0}
+.rate{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rate label{position:relative;width:46px;height:46px;display:grid;place-items:center;color:var(--fieldline);cursor:pointer;border-radius:10px;transition:color .12s}
+.rate svg{width:36px;height:36px}
+.rate label:has(input:checked),.rate label:has(~label input:checked){color:#eba21c}
+.rate label:has(input:focus-visible),.diff label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:1px}
+@media(hover:hover){.rate label:hover{color:#eba21c}}
+#ratelabel{margin-left:8px;font-weight:600;font-size:15px;color:var(--mut)}
+.diff{display:flex;flex-wrap:wrap;gap:8px}.diff legend{margin-bottom:8px;font-weight:500}
+.diff label{position:relative;border:1px solid var(--fieldline);border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;min-height:44px}
+.diff label:has(input:checked){background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
+.stars{display:inline-flex;gap:2px;color:var(--fieldline)}.stars i{display:flex}.stars svg{width:18px;height:18px}.stars .on{color:#eba21c}
+.fbtop{display:grid;grid-template-columns:minmax(0,.7fr) repeat(2,minmax(0,1fr));gap:20px}
+.fbscore{display:grid;place-content:center;justify-items:center;gap:6px;text-align:center}.fbscore>b{font-size:60px;line-height:1}
+.quotes{list-style:none;margin:0 0 20px;padding:0;columns:2;column-gap:20px}
+.quotes li{break-inside:avoid}.quotes p{margin:10px 0 14px;overflow-wrap:anywhere}
+@media(max-width:860px){.fbtop{grid-template-columns:minmax(0,1fr);gap:0}.quotes{columns:1}}
+@media(prefers-reduced-motion:reduce){.rate label{transition:none}}
+.fbcard,.fbcard h2{scroll-margin-top:90px}
+.assign summary{font:600 17px "Bricolage Grotesque",Inter,sans-serif;color:var(--acc);list-style-position:inside;display:list-item;min-height:0}
+.assign[open] summary{margin-bottom:16px}.assign .stack-form{max-width:560px}.assign .stack-form .btn{justify-self:start}
+#people td{white-space:nowrap}#people .sub{max-width:34ch;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#people td,#people .acts{white-space:normal}}
+.tabs a{flex:none}.diff legend{padding:0}

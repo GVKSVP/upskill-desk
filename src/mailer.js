@@ -7,7 +7,7 @@ const FROM = () => process.env.MAIL_FROM;
 
 export const mailEnabled = () => !!(KEY() && FROM());
 
-export async function sendMail({ to, toName, subject, text, html, replyTo }) {
+export async function sendMail({ to, toName, subject, text, html, replyTo, attachments }) {
   if (!mailEnabled()) throw new Error('Email is not configured');
   const body = {
     sender: { email: FROM(), name: process.env.MAIL_FROM_NAME || 'Upskill Desk' },
@@ -16,6 +16,7 @@ export async function sendMail({ to, toName, subject, text, html, replyTo }) {
     textContent: text,
     htmlContent: html,
     ...(replyTo?.email ? { replyTo } : {}),
+    ...(attachments?.length ? { attachment: attachments.map((a) => ({ name: a.name, content: a.content.toString('base64') })) } : {}),
   };
   const res = await fetch(process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email', {
     method: 'POST',

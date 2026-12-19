@@ -256,14 +256,14 @@ export async function assignQuiz(mid, quizId, { emails, employee_ids, department
   for (const eid of ids)
     await query(`insert into assignments(quiz_id, employee_id, due_date) values($1,$2,$3)
       on conflict (quiz_id, employee_id) do update set due_date=coalesce(excluded.due_date, assignments.due_date),
-        reminded_at=case when excluded.due_date is distinct from assignments.due_date and excluded.due_date is not null then null else assignments.reminded_at end`,
+        ${['reminded_at', 'reported_at', 'manager_report_at'].map((c) => `${c}=case when excluded.due_date is distinct from assignments.due_date and excluded.due_date is not null then null else assignments.${c} end`).join(', ')}`,
     [quiz.id, eid, due_date || null]);
   kick();
   const live = quiz.status === 'live';
   return {
     quiz: quiz.title, assigned: ids.size, due_date: due_date || null, live,
     email: !mailEnabled() ? 'Email is off: share each person\'s link yourself.'
-      : live ? 'Each person is emailed their private link now, plus a reminder 12 hours before the due date if they haven\'t passed.'
+      : live ? 'Each person is emailed their private link now, plus a reminder 12 hours before the due date if they haven\'t passed. After the due date each person gets their result, and you get everyone\'s marks and feedback with an Excel file.'
         : 'Invites are emailed when the quiz is published.',
   };
 }
@@ -276,7 +276,7 @@ async function ownedAssignment(mid, aid) {
 export async function setDue(mid, aid, due) {
   const a = await ownedAssignment(mid, aid);
   if (due && !DATE.test(due)) throw new UserError('Due date must look like 2026-12-31');
-  await query('update assignments set due_date=$2, reminded_at=case when due_date is distinct from $2 then null else reminded_at end where id=$1', [a.id, due || null]);
+  await query(`update assignments set due_date=$2, ${['reminded_at', 'reported_at', 'manager_report_at'].map((c) => `${c}=case when due_date is distinct from $2 then null else ${c} end`).join(', ')} where id=$1`, [a.id, due || null]);
   kick();
   return { ok: true };
 }
@@ -298,7 +298,8 @@ async function assignmentRows(mid, { quizId, employeeId } = {}) {
   const params = [mid];
   if (quizId) { params.push(Number(quizId)); where.push(`a.quiz_id=$${params.length}`); }
   if (employeeId) { params.push(Number(employeeId)); where.push(`a.employee_id=$${params.length}`); }
-  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, z.results_after_due, a.due_date, a.invited_at, a.reminded_at,
+  const rows = await all(`select a.id, a.quiz_id, z.title as quiz, z.status as quiz_status, z.results_after_due, a.due_date, a.invited_at, a.reminded_at, a.reported_at, a.manager_report_at,
+      f.rating, f.difficulty, f.comment, f.updated_at as feedback_at,
       e.id as employee_id, e.name, e.email, e.token, d.name as department,
       coalesce(max(t.score) filter (where t.submitted_at is not null), -1)::int as best,
       count(t.submitted_at)::int as tries,
@@ -308,7 +309,8 @@ async function assignmentRows(mid, { quizId, employeeId } = {}) {
       min(t.id) filter (where t.passed) as pass_attempt
     from assignments a join quizzes z on z.id=a.quiz_id join employees e on e.id=a.employee_id
     left join departments d on d.id=e.department_id left join attempts t on t.assignment_id=a.id
-    where ${where.join(' and ')} group by a.id, z.id, e.id, d.name order by e.name`, params);
+    left join feedback f on f.assignment_id=a.id
+    where ${where.join(' and ')} group by a.id, z.id, e.id, d.name, f.id order by e.name`, params);
   return rows.map((r) => ({ ...r, best: r.best < 0 ? null : r.best, status: statusOf(r) }));
 }
 
@@ -389,8 +391,10 @@ export async function changeStamp(mid) {
       (select count(*) || '.' || coalesce(max(extract(epoch from updated_at))::text, '') || '.' || string_agg(status, '' order by id) from quizzes where manager_id=$1) as qz,
       (select count(*) || '.' || coalesce(sum(id), 0) || '.' || count(*) filter (where password_hash is not null) from employees where manager_id=$1 and active) as emp,
       (select count(*) || '.' || coalesce(sum(a.id), 0) || '.' || coalesce(string_agg(coalesce(a.due_date, '-'), ',' order by a.id), '')
+          || '.' || count(a.invited_at) || '.' || count(a.reminded_at) || '.' || count(a.reported_at) || '.' || count(a.manager_report_at)
          from assignments a join quizzes z on z.id=a.quiz_id where z.manager_id=$1) as asg,
-      (select count(*) filter (where not f.resolved) || '.' || count(*) from flags f join questions q on q.id=f.question_id join quizzes z on z.id=q.quiz_id where z.manager_id=$1) as fl`, [mid]);
+      (select count(*) filter (where not f.resolved) || '.' || count(*) from flags f join questions q on q.id=f.question_id join quizzes z on z.id=q.quiz_id where z.manager_id=$1) as fl,
+      (select count(*) || '.' || coalesce(max(extract(epoch from f.updated_at))::text, '') from feedback f join assignments a on a.id=f.assignment_id join quizzes z on z.id=a.quiz_id where z.manager_id=$1) as fb`, [mid]);
   return crypto.createHash('sha1').update(Object.values(r).join('|')).digest('base64url').slice(0, 16);
 }
 
@@ -496,6 +500,8 @@ export async function submitAttempt(emp, attemptId, answers = {}) {
   const passed = score >= quiz.pass_mark;
   await query('update attempts set submitted_at=now(), score=$2, correct_count=$3, total=$4, passed=$5, answers=$6::jsonb where id=$1',
     [att.id, score, right, total, passed, json(graded)]);
+  // Started before the deadline but submitted after the reports went out: send corrected ones.
+  await query('update assignments set reported_at=null, manager_report_at=null where id=$1 and (reported_at is not null or manager_report_at is not null)', [att.assignment_id]);
   if (resultsHeld(att)) return { attempt_id: att.id, held: true, due_date: att.due_date };
   return {
     attempt_id: att.id, score, right, total, passed, pass_mark: quiz.pass_mark,
@@ -522,6 +528,31 @@ export async function flagQuestion(emp, qid, note) {
   if (!ok) throw notFound('Question');
   await query('insert into flags(question_id, employee_id, note) values($1,$2,$3)', [ok.id, emp.id, String(note || '').trim().slice(0, 500)]);
   return { ok: true };
+}
+
+export const DIFFICULTY = { easy: 'Too easy', right: 'About right', hard: 'Too hard' };
+
+// What someone thought of a quiz. One per assignment; sending it again replaces it.
+export async function saveFeedback(emp, aid, { rating, difficulty, comment } = {}) {
+  const { row } = await staffAssignment(emp, aid);
+  if (!row.tries) throw new UserError('Take the quiz first, then tell us how it was.');
+  const n = intIn(rating, 1, 5, 'Rating');
+  const d = Object.hasOwn(DIFFICULTY, difficulty) ? difficulty : '';
+  const c = String(comment ?? '').trim().slice(0, 1000);
+  await query(`insert into feedback(assignment_id, rating, difficulty, comment) values($1,$2,$3,$4)
+    on conflict (assignment_id) do update set rating=excluded.rating, difficulty=excluded.difficulty, comment=excluded.comment, updated_at=now()`, [row.id, n, d, c]);
+  return { rating: n, difficulty: d, comment: c };
+}
+
+// people: rows from results()
+export function feedbackSummary(people) {
+  const given = people.filter((p) => p.rating);
+  return {
+    received: given.length,
+    average: given.length ? Math.round((given.reduce((a, p) => a + p.rating, 0) / given.length) * 10) / 10 : null,
+    ratings: [5, 4, 3, 2, 1].map((n) => ({ rating: n, count: given.filter((p) => p.rating === n).length })),
+    difficulty: Object.keys(DIFFICULTY).map((k) => ({ label: DIFFICULTY[k], count: given.filter((p) => p.difficulty === k).length })),
+  };
 }
 
 export async function certificate(emp, attemptId, { manager = false } = {}) {

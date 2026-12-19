@@ -42,8 +42,9 @@ disconnect Claude from the **Connect Claude** page.
 | Quizzes | Claude creates them; multiple choice and true/false with explanations; editor; read-first summary; draft and live; duplicate; pass mark, tries allowed, shuffle, time limit |
 | Team | Only the manager adds staff (one at a time, a pasted list, an uploaded Excel `.xlsx` or `.csv` file with Name, Email and Department columns, or through Claude); departments; removing someone turns their links off |
 | Staff | One login page for everyone: staff use their work email + a password they create from the private link the manager sends (or just the link); "My trainings" page; due dates that close the quiz; score, right answers and explanations shown after the due date ends (the manager sees results at once; can be switched off per quiz); flag a confusing question; certificate |
-| Email | Each person is emailed their private link when a live quiz is assigned, and reminded 12 hours before the due date ends if they haven't passed (replies go to the manager) |
-| Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; CSV export; open pages update by themselves within seconds when staff submit |
+| Email | Each person is emailed their private link when a live quiz is assigned, reminded 12 hours before the due date ends if they haven't passed, and sent their own result with every answer once it ends (replies go to the manager). The manager gets one report per quiz after the due date: marks, who completed it, everyone's feedback, and an Excel workbook |
+| Feedback | Right after submitting, staff rate the quiz, say how hard it was and leave a comment; the manager sees it live on the quiz's **Feedback** tab, and Claude can read it through `get_results` |
+| Manager | Dashboard with completion by quiz and department; results with filters; due date changes; hardest questions and flags; compliance report; Excel and CSV export; open pages update by themselves within seconds when staff submit |
 | Look | Light and dark mode on every page: follows the device setting, with a toggle in the top bar that each browser remembers |
 
 ## MCP tools
@@ -69,7 +70,7 @@ With no `DATABASE_URL` set, it uses an embedded Postgres stored in `./data`.
 npm test
 ```
 
-22 tests run with Node's built-in test runner, each file against its own throwaway embedded Postgres,
+32 tests run with Node's built-in test runner, each file against its own throwaway embedded Postgres,
 so they never touch a real database. They cover grading and re-grading, results held until the due date,
 the dashboard counts, staff import from CSV, one manager being unable to reach another's data, and the
 live server's login, staff links and OAuth-protected MCP endpoint. GitHub Actions runs them on every push.
@@ -109,7 +110,9 @@ exactly the same validation. For example, changing an answer key re-grades past 
 | Business rules and grading | `src/services.js` |
 | Manager pages / staff pages | `src/routes-manager.js`, `src/routes-staff.js` |
 | Excel and CSV import (no libraries) | `src/sheets.js` |
-| Email reminders | `src/reminders.js`, `src/mailer.js` |
+| Automatic emails | `src/reminders.js`, `src/mailer.js` |
+| After-deadline reports and Excel writer (no libraries) | `src/reports.js`, `src/xlsx.js` |
+| Waking the sleeping free server for emails | `.github/workflows/wake.yml` |
 
 ## Roadmap
 
